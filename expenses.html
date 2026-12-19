@@ -142,6 +142,9 @@
           <option value="ALL">كل الأعوام</option>
           <option value="2026">2026</option>
           <option value="2027">2027</option>
+          <option value="2028">2028</option>
+          <option value="2029">2029</option>
+          <option value="2030">2030</option>
         </select>
         <button type="button" onclick="loadExpenses()">🔄 تحديث من الشيت</button>
         <button type="button" class="btn-pdf" onclick="exportPDF()">🖨️ طباعة PDF</button>
@@ -178,6 +181,7 @@
     const rowsEl = document.getElementById('rows');
     const summaryEl = document.getElementById('summary');
     const yearFilterEl = document.getElementById('yearFilter');
+    const ALLOWED_YEARS = ['2026', '2027', '2028', '2029', '2030'];
     let allExpenses = [];
 
     document.getElementById('date').value = new Date().toISOString().split('T')[0];
@@ -211,26 +215,10 @@
       return m ? m[1] : '';
     }
 
-    function syncYearOptions(list) {
-      const current = yearFilterEl.value;
-      const years = new Set(['2026', '2027']);
-      list.forEach((item) => {
-        const y = extractYear(item);
-        if (y) years.add(y);
-      });
-      const sorted = Array.from(years).sort((a, b) => Number(b) - Number(a));
-      yearFilterEl.innerHTML =
-        '<option value="ALL">كل الأعوام</option>' +
-        sorted.map((y) => `<option value="${y}">${y}</option>`).join('');
-      if (current === 'ALL' || sorted.includes(current)) {
-        yearFilterEl.value = current;
-      }
-    }
-
     function applyYearFilter() {
       const selectedYear = yearFilterEl.value;
       const filtered = selectedYear === 'ALL'
-        ? allExpenses
+        ? allExpenses.filter((item) => ALLOWED_YEARS.includes(extractYear(item)))
         : allExpenses.filter((item) => extractYear(item) === selectedYear);
       renderRows(filtered, selectedYear);
     }
@@ -238,7 +226,7 @@
     function exportPDF() {
       const selectedYear = yearFilterEl.value;
       document.getElementById('printYear').textContent =
-        selectedYear === 'ALL' ? 'العام: جميع الأعوام' : `العام: ${selectedYear}`;
+        selectedYear === 'ALL' ? 'العام: 2026 - 2030' : `العام: ${selectedYear}`;
 
       const now = new Date();
       const y = now.getFullYear();
@@ -254,7 +242,6 @@
         const res = await fetch(`${API_URL}?action=expenses_list&t=${Date.now()}`);
         const data = await res.json();
         allExpenses = Array.isArray(data) ? data : (data.expenses || []);
-        syncYearOptions(allExpenses);
         applyYearFilter();
         setStatus('✅ تم التحديث من الشيت');
       } catch (e) {
@@ -264,7 +251,7 @@
     }
 
     function renderRows(list, selectedYear = 'ALL') {
-      const yearLabel = selectedYear === 'ALL' ? 'الكل' : selectedYear;
+      const yearLabel = selectedYear === 'ALL' ? '2026 - 2030' : selectedYear;
       if (!list.length) {
         rowsEl.innerHTML = `<tr><td colspan="7">لا توجد مصروفات لعام ${yearLabel}</td></tr>`;
         summaryEl.textContent = `العام: ${yearLabel} | العدد: 0 | الإجمالي: 0`;
