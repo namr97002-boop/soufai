@@ -1,0 +1,283 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>مصروفات مشروع مياه السوفعي</title>
+  <style>
+    body { font-family: Arial, Tahoma, sans-serif; background: #0f172a; color: #f8fafc; margin: 0; padding: 14px; }
+    .box { max-width: 1000px; margin: auto; background: #1e293b; border: 1px solid #d4af37; border-radius: 12px; padding: 16px; }
+    h1 { margin: 0 0 12px; font-size: 20px; color: #facc15; text-align: center; }
+    .print-header { display: none; }
+    .print-footer { display: none; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 8px; margin-bottom: 12px; }
+    input, select, button { padding: 10px; border-radius: 8px; border: 1px solid #475569; font-size: 14px; }
+    input, select { background: #0f172a; color: #fff; }
+    button { cursor: pointer; font-weight: bold; color: #fff; background: #2563eb; border: none; }
+    .btn-save { background: #16a34a; }
+    .btn-pdf { background: #b45309; }
+    .btn-del { background: #dc2626; padding: 6px 10px; font-size: 12px; }
+    .bar { display: flex; gap: 8px; flex-wrap: wrap; justify-content: space-between; align-items: center; margin: 12px 0; }
+    .summary { background: #0f172a; padding: 10px 14px; border-radius: 8px; border: 1px solid #d4af37; color: #fde047; font-weight: bold; }
+    table { width: 100%; border-collapse: collapse; background: #0f172a; font-size: 13px; }
+    th, td { border: 1px solid #334155; padding: 8px; text-align: center; }
+    th { background: #1d4ed8; }
+    .status { text-align: center; margin: 8px 0; color: #38bdf8; min-height: 20px; }
+
+    @media print {
+      * {
+        -webkit-print-color-adjust: exact !important;
+        print-color-adjust: exact !important;
+      }
+      @page { size: A4 portrait; margin: 10mm; }
+      body { background: #f8fafc !important; color: #0f172a !important; padding: 0; }
+      .box {
+        border: 2px solid #d4af37 !important;
+        background: #ffffff !important;
+        max-width: 100% !important;
+        border-radius: 10px;
+        padding: 14px;
+      }
+      h1, form, .bar button, .no-print, .status { display: none !important; }
+
+      .print-header {
+        display: block !important;
+        background: linear-gradient(135deg, #0f172a, #1e3a8a) !important;
+        color: #ffffff !important;
+        border-bottom: 4px solid #d4af37 !important;
+        border-radius: 8px;
+        padding: 14px 16px;
+        margin-bottom: 12px;
+        text-align: center;
+      }
+      .print-header h2 {
+        margin: 0 0 6px;
+        font-size: 20px;
+        color: #facc15 !important;
+      }
+      .print-meta {
+        display: flex;
+        justify-content: space-between;
+        flex-wrap: wrap;
+        gap: 8px;
+        font-size: 12px;
+        color: #e2e8f0 !important;
+      }
+
+      .bar { margin: 8px 0 12px; justify-content: center; }
+      .summary {
+        width: 100%;
+        text-align: center;
+        background: linear-gradient(135deg, #fef3c7, #fde68a) !important;
+        color: #78350f !important;
+        border: 1.5px solid #d4af37 !important;
+        font-size: 14px;
+      }
+
+      table { background: #ffffff !important; font-size: 12px; }
+      th {
+        background: #1e3a8a !important;
+        color: #facc15 !important;
+        border: 1px solid #0f172a !important;
+        padding: 9px 6px;
+      }
+      td {
+        border: 1px solid #cbd5e1 !important;
+        color: #0f172a !important;
+        padding: 7px 6px;
+      }
+      tbody tr:nth-child(even) td { background: #eff6ff !important; }
+      tbody tr:nth-child(odd) td { background: #ffffff !important; }
+      .amount-cell {
+        color: #991b1b !important;
+        font-weight: bold;
+        background: #fef2f2 !important;
+      }
+
+      .print-footer {
+        display: flex !important;
+        justify-content: space-between;
+        margin-top: 16px;
+        padding-top: 10px;
+        border-top: 2px solid #d4af37 !important;
+        font-size: 12px;
+        color: #1e293b !important;
+        font-weight: bold;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="box">
+    <h1>💸 مصروفات مشروع مياه السوفعي</h1>
+    <div id="status" class="status"></div>
+
+    <div class="print-header">
+      <h2>💧 مصروفات مشروع مياه السوفعي</h2>
+      <div class="print-meta">
+        <span>تقرير مالي رسمي (PDF)</span>
+        <span id="printDate"></span>
+      </div>
+    </div>
+
+    <form id="expenseForm" class="grid">
+      <input type="date" id="date" required />
+      <select id="category">
+        <option value="وقود وصيانة">وقود وصيانة</option>
+        <option value="رواتب وأجور">رواتب وأجور</option>
+        <option value="قطع غيار ومعدات">قطع غيار ومعدات</option>
+        <option value="طاقة شمسية وكهرباء">طاقة شمسية وكهرباء</option>
+        <option value="مصاريف إدارية">مصاريف إدارية</option>
+        <option value="أخرى">أخرى</option>
+      </select>
+      <input type="text" id="description" placeholder="البيان (مثال: ديزل)" required />
+      <input type="number" id="amount" placeholder="المبلغ" step="any" required />
+      <input type="text" id="notes" placeholder="ملاحظات (اختياري)" />
+      <button type="submit" class="btn-save">➕ حفظ في الشيت</button>
+    </form>
+
+    <div class="bar">
+      <div style="display:flex; gap:8px; flex-wrap:wrap;">
+        <button type="button" onclick="loadExpenses()">🔄 تحديث من الشيت</button>
+        <button type="button" class="btn-pdf" onclick="exportPDF()">🖨️ طباعة PDF</button>
+      </div>
+      <div class="summary" id="summary">العدد: 0 | الإجمالي: 0</div>
+    </div>
+
+    <table>
+      <thead>
+        <tr>
+          <th>#</th>
+          <th>التاريخ</th>
+          <th>التصنيف</th>
+          <th>البيان</th>
+          <th>المبلغ</th>
+          <th>ملاحظات</th>
+          <th class="no-print">حذف</th>
+        </tr>
+      </thead>
+      <tbody id="rows">
+        <tr><td colspan="7">جاري التحميل...</td></tr>
+      </tbody>
+    </table>
+
+    <div class="print-footer">
+      <span>إعداد: نصر العامري - مدير المشروع</span>
+      <span>الاعتماد والتوقيع: ________________</span>
+    </div>
+  </div>
+
+  <script>
+    const API_URL = 'https://script.google.com/macros/s/AKfycbyqOZkheAcC35m7WBhRCFNgw4jO1YQAt5sHCuMt_HPnsD1ACrBgn1jpSosZkQO5_4E0/exec';
+    const statusEl = document.getElementById('status');
+    const rowsEl = document.getElementById('rows');
+    const summaryEl = document.getElementById('summary');
+    document.getElementById('date').value = new Date().toISOString().split('T')[0];
+
+    function setStatus(msg) { statusEl.textContent = msg; }
+
+    function formatDotDate(val) {
+      if (!val) return '';
+      const str = String(val).trim();
+      const ymdMatch = str.match(/^(\d{4})[./-](\d{1,2})[./-](\d{1,2})/);
+      if (ymdMatch) {
+        const year = ymdMatch[1];
+        const month = ymdMatch[2].padStart(2, '0');
+        const day = ymdMatch[3].padStart(2, '0');
+        return `${year}.${month}.${day}`;
+      }
+      const dmyMatch = str.match(/^(\d{1,2})[./-](\d{1,2})[./-](\d{4})$/);
+      if (dmyMatch) {
+        return `${dmyMatch[3]}.${dmyMatch[2].padStart(2, '0')}.${dmyMatch[1].padStart(2, '0')}`;
+      }
+      return str;
+    }
+
+    function exportPDF() {
+      const now = new Date();
+      const y = now.getFullYear();
+      const m = String(now.getMonth() + 1).padStart(2, '0');
+      const d = String(now.getDate()).padStart(2, '0');
+      document.getElementById('printDate').textContent = `تاريخ التصدير: ${y}.${m}.${d}`;
+      window.print();
+    }
+
+    async function loadExpenses() {
+      setStatus('⏳ جاري جلب المصروفات من الشيت...');
+      try {
+        const res = await fetch(`${API_URL}?action=expenses_list&t=${Date.now()}`);
+        const data = await res.json();
+        const list = Array.isArray(data) ? data : (data.expenses || []);
+        renderRows(list);
+        setStatus('✅ تم التحديث من الشيت');
+      } catch (e) {
+        rowsEl.innerHTML = '<tr><td colspan="7">تعذر الجلب، تأكد من نشر السكربت وصلاحية Anyone</td></tr>';
+        setStatus('❌ خطأ في الاتصال بالشيت');
+      }
+    }
+
+    function renderRows(list) {
+      if (!list.length) {
+        rowsEl.innerHTML = '<tr><td colspan="7">لا توجد مصروفات</td></tr>';
+        summaryEl.textContent = 'العدد: 0 | الإجمالي: 0';
+        return;
+      }
+      let total = 0;
+      rowsEl.innerHTML = list.map((item, i) => {
+        const amt = Number(item.amount) || 0;
+        total += amt;
+        return `
+          <tr>
+            <td>${i + 1}</td>
+            <td>${formatDotDate(item.date)}</td>
+            <td>${item.category || ''}</td>
+            <td>${item.description || ''}</td>
+            <td class="amount-cell">${amt.toLocaleString('en-US')}</td>
+            <td>${item.notes || '-'}</td>
+            <td class="no-print"><button class="btn-del" onclick="deleteExpense('${item.id}')">🗑️</button></td>
+          </tr>
+        `;
+      }).join('');
+      summaryEl.textContent = `العدد: ${list.length} | الإجمالي: ${total.toLocaleString('en-US')}`;
+    }
+
+    document.getElementById('expenseForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const dateVal = document.getElementById('date').value;
+      const parts = dateVal.split('-');
+      const dotDate = formatDotDate(dateVal);
+      const payload = {
+        id: Date.now(),
+        date: dotDate,
+        month: 'شهر ' + Number(parts[1]),
+        year: parts[0],
+        category: document.getElementById('category').value,
+        description: document.getElementById('description').value.trim(),
+        amount: Number(document.getElementById('amount').value),
+        notes: document.getElementById('notes').value.trim(),
+        createdBy: 'مدير المشروع'
+      };
+      setStatus('⏳ جاري الحفظ في الشيت...');
+      const fd = new FormData();
+      fd.append('action', 'expenses_add');
+      fd.append('expense', JSON.stringify(payload));
+      await fetch(API_URL, { method: 'POST', body: fd, mode: 'no-cors' });
+      e.target.reset();
+      document.getElementById('date').value = dateVal;
+      setTimeout(loadExpenses, 1200);
+    });
+
+    async function deleteExpense(id) {
+      if (!confirm('حذف هذا المصروف من الشيت؟')) return;
+      setStatus('⏳ جاري الحذف...');
+      const fd = new FormData();
+      fd.append('action', 'expenses_delete');
+      fd.append('id', String(id));
+      await fetch(API_URL, { method: 'POST', body: fd, mode: 'no-cors' });
+      setTimeout(loadExpenses, 1200);
+    }
+
+    loadExpenses();
+  </script>
+</body>
+</html>
