@@ -10,6 +10,24 @@
     h1 { margin: 0 0 12px; font-size: 20px; color: #facc15; text-align: center; }
     .print-header { display: none; }
     .print-footer { display: none; }
+
+    .auth-bar {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      background: #0f172a;
+      border: 1px solid #334155;
+      border-radius: 10px;
+      padding: 10px 12px;
+      margin-bottom: 12px;
+    }
+    .auth-badge { font-size: 13px; font-weight: bold; color: #cbd5e1; }
+    .auth-badge.unlocked { color: #4ade80; }
+    .btn-auth { background: #0ea5e9; padding: 8px 12px; font-size: 13px; }
+    .btn-lock { background: #475569; padding: 8px 12px; font-size: 13px; }
+
     .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 8px; margin-bottom: 12px; }
     input, select, button { padding: 10px; border-radius: 8px; border: 1px solid #475569; font-size: 14px; }
     input, select { background: #0f172a; color: #fff; }
@@ -23,6 +41,39 @@
     th, td { border: 1px solid #334155; padding: 8px; text-align: center; }
     th { background: #1d4ed8; }
     .status { text-align: center; margin: 8px 0; color: #38bdf8; min-height: 20px; }
+
+    body.readonly #expenseForm,
+    body.readonly .col-delete,
+    body.readonly .cell-delete {
+      display: none !important;
+    }
+
+    /* نافذة إدخال كلمة السر */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(2, 6, 23, 0.78);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 999;
+      padding: 16px;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal {
+      width: 100%;
+      max-width: 380px;
+      background: #1e293b;
+      border: 1px solid #d4af37;
+      border-radius: 12px;
+      padding: 18px;
+      text-align: center;
+    }
+    .modal h3 { margin: 0 0 8px; color: #facc15; font-size: 18px; }
+    .modal p { margin: 0 0 12px; color: #cbd5e1; font-size: 13px; }
+    .modal input { width: 100%; box-sizing: border-box; margin-bottom: 10px; text-align: center; }
+    .modal-actions { display: flex; gap: 8px; justify-content: center; }
+    .modal-error { color: #f87171; font-size: 12px; min-height: 18px; margin-bottom: 8px; }
 
     @media print {
       * {
@@ -38,7 +89,7 @@
         border-radius: 10px;
         padding: 14px;
       }
-      h1, form, .bar button, .bar select, .no-print, .status { display: none !important; }
+      h1, form, .auth-bar, .modal-backdrop, .bar button, .bar select, .no-print, .status { display: none !important; }
 
       .print-header {
         display: block !important;
@@ -105,11 +156,92 @@
         font-weight: bold;
       }
     }
+
+    #monthlyPrint { display: none; }
+    @media print {
+      body.monthly-printing > .box { display: none !important; }
+      body.monthly-printing > #monthlyPrint { display: block !important; }
+      #monthlyPrint { direction: rtl; color: #0f172a; background: #fff; }
+      .month-page {
+        page-break-after: always;
+        break-after: page;
+        min-height: 265mm;
+        box-sizing: border-box;
+        padding: 8mm;
+        font-family: Arial, Tahoma, sans-serif;
+      }
+      .month-page:last-child { page-break-after: auto; break-after: auto; }
+      .month-title {
+        text-align: center;
+        background: #1e3a8a;
+        color: #fff;
+        border-bottom: 4px solid #d4af37;
+        padding: 14px;
+        margin-bottom: 14px;
+        border-radius: 8px;
+      }
+      .month-title h2 { margin: 0 0 7px; color: #facc15; font-size: 21px; }
+      .month-title div { font-size: 13px; }
+      .month-total {
+        margin: 12px 0;
+        padding: 10px;
+        text-align: center;
+        font-weight: bold;
+        color: #78350f;
+        background: #fef3c7;
+        border: 1px solid #d4af37;
+        border-radius: 7px;
+      }
+      .month-page table {
+        width: 100%;
+        border-collapse: collapse;
+        font-size: 12px;
+        page-break-inside: auto;
+        break-inside: auto;
+      }
+      .month-page thead { display: table-header-group; }
+      .month-page tr {
+        page-break-inside: avoid;
+        break-inside: avoid;
+      }
+      .month-page th {
+        background: #1e3a8a !important;
+        color: #facc15 !important;
+        border: 1px solid #0f172a;
+        padding: 9px 6px;
+      }
+      .month-page td {
+        border: 1px solid #cbd5e1;
+        color: #0f172a;
+        padding: 8px 6px;
+        text-align: center;
+      }
+      .month-page tbody tr:nth-child(even) td { background: #eff6ff; }
+      .month-page .month-amount { color: #991b1b; font-weight: bold; }
+      .month-signature {
+        display: flex;
+        justify-content: space-between;
+        margin-top: 22px;
+        padding-top: 10px;
+        border-top: 2px solid #d4af37;
+        font-size: 12px;
+        font-weight: bold;
+      }
+    }
   </style>
 </head>
-<body>
+<body class="readonly">
   <div class="box">
     <h1>💸 مصروفات مشروع مياه السوفعي</h1>
+
+    <div class="auth-bar">
+      <div id="authBadge" class="auth-badge">👁️ وضع العرض فقط (الإضافة والحذف مقفلة)</div>
+      <div style="display:flex; gap:8px; flex-wrap:wrap;">
+        <button type="button" id="btnUnlock" class="btn-auth" onclick="openAuthModal()">🔐 دخول للإضافة والحذف</button>
+        <button type="button" id="btnLock" class="btn-lock" onclick="lockEditor()" style="display:none;">🔒 قفل الصلاحيات</button>
+      </div>
+    </div>
+
     <div id="status" class="status"></div>
 
     <div class="print-header">
@@ -147,7 +279,8 @@
           <option value="2030">2030</option>
         </select>
         <button type="button" onclick="loadExpenses()">🔄 تحديث من الشيت</button>
-        <button type="button" class="btn-pdf" onclick="exportPDF()">🖨️ طباعة PDF</button>
+        <button type="button" class="btn-pdf" onclick="exportPDF()">🖨️ طباعة العرض الحالي</button>
+        <button type="button" class="btn-pdf" onclick="printAllMonths()">📚 طباعة كل شهر في ورقة</button>
       </div>
       <div class="summary" id="summary">العدد: 0 | الإجمالي: 0</div>
     </div>
@@ -161,7 +294,7 @@
           <th>البيان</th>
           <th>المبلغ</th>
           <th>ملاحظات</th>
-          <th class="no-print">حذف</th>
+          <th class="no-print col-delete">حذف</th>
         </tr>
       </thead>
       <tbody id="rows">
@@ -175,28 +308,119 @@
     </div>
   </div>
 
+  <div id="monthlyPrint"></div>
+
+  <div id="authModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="authTitle">
+    <div class="modal">
+      <h3 id="authTitle">🔐 تفعيل صلاحية الإضافة والحذف</h3>
+      <p>أدخل كلمة السر للمتابعة</p>
+      <input type="password" id="passInput" placeholder="كلمة السر" autocomplete="off" />
+      <div id="modalError" class="modal-error"></div>
+      <div class="modal-actions">
+        <button type="button" class="btn-save" onclick="verifyPassword()">تأكيد</button>
+        <button type="button" class="btn-lock" onclick="closeAuthModal()">إلغاء</button>
+      </div>
+    </div>
+  </div>
+
   <script>
     const API_URL = 'https://script.google.com/macros/s/AKfycbyqOZkheAcC35m7WBhRCFNgw4jO1YQAt5sHCuMt_HPnsD1ACrBgn1jpSosZkQO5_4E0/exec';
+    const ALLOWED_PASSWORDS = ['سليمان', 'نصر'];
+    const AUTH_STORAGE_KEY = 'sawfai_expenses_editor';
+
     const statusEl = document.getElementById('status');
     const rowsEl = document.getElementById('rows');
     const summaryEl = document.getElementById('summary');
     const yearFilterEl = document.getElementById('yearFilter');
-    const ALLOWED_YEARS = ['2026', '2027', '2028', '2029', '2030'];
+    const authBadgeEl = document.getElementById('authBadge');
+    const btnUnlockEl = document.getElementById('btnUnlock');
+    const btnLockEl = document.getElementById('btnLock');
+    const authModalEl = document.getElementById('authModal');
+    const passInputEl = document.getElementById('passInput');
+    const modalErrorEl = document.getElementById('modalError');
+
     let allExpenses = [];
+    let currentEditor = sessionStorage.getItem(AUTH_STORAGE_KEY) || '';
 
     document.getElementById('date').value = new Date().toISOString().split('T')[0];
 
+    function isAuthorized() {
+      return ALLOWED_PASSWORDS.includes(currentEditor);
+    }
+
+    function applyAuthUI() {
+      const authorized = isAuthorized();
+      document.body.classList.toggle('readonly', !authorized);
+
+      if (authorized) {
+        authBadgeEl.textContent = `🔓 صلاحية التعديل مفعّلة (المستخدم: ${currentEditor})`;
+        authBadgeEl.classList.add('unlocked');
+        btnUnlockEl.style.display = 'none';
+        btnLockEl.style.display = 'inline-block';
+      } else {
+        authBadgeEl.textContent = '👁️ وضع العرض فقط (الإضافة والحذف مقفلة)';
+        authBadgeEl.classList.remove('unlocked');
+        btnUnlockEl.style.display = 'inline-block';
+        btnLockEl.style.display = 'none';
+      }
+      applyYearFilter();
+    }
+
+    function openAuthModal() {
+      modalErrorEl.textContent = '';
+      passInputEl.value = '';
+      authModalEl.classList.add('open');
+      setTimeout(() => passInputEl.focus(), 50);
+    }
+
+    function closeAuthModal() {
+      authModalEl.classList.remove('open');
+      modalErrorEl.textContent = '';
+    }
+
+    function verifyPassword() {
+      const val = passInputEl.value.trim();
+      if (!ALLOWED_PASSWORDS.includes(val)) {
+        modalErrorEl.textContent = 'كلمة السر غير صحيحة.';
+        return;
+      }
+      currentEditor = val;
+      sessionStorage.setItem(AUTH_STORAGE_KEY, val);
+      closeAuthModal();
+      applyAuthUI();
+      setStatus(`✅ تم تفعيل صلاحية الإضافة والحذف باسم: ${val}`);
+    }
+
+    function lockEditor() {
+      currentEditor = '';
+      sessionStorage.removeItem(AUTH_STORAGE_KEY);
+      applyAuthUI();
+      setStatus('🔒 تم قفل صلاحيات الإضافة والحذف');
+    }
+
+    passInputEl.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        verifyPassword();
+      } else if (e.key === 'Escape') {
+        closeAuthModal();
+      }
+    });
+
     function setStatus(msg) { statusEl.textContent = msg; }
+
+    function escapeHTML(value) {
+      return String(value ?? '').replace(/[&<>"']/g, (ch) => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+      }[ch]));
+    }
 
     function formatDotDate(val) {
       if (!val) return '';
       const str = String(val).trim();
       const ymdMatch = str.match(/^(\d{4})[./-](\d{1,2})[./-](\d{1,2})/);
       if (ymdMatch) {
-        const year = ymdMatch[1];
-        const month = ymdMatch[2].padStart(2, '0');
-        const day = ymdMatch[3].padStart(2, '0');
-        return `${year}.${month}.${day}`;
+        return `${ymdMatch[1]}.${ymdMatch[2].padStart(2, '0')}.${ymdMatch[3].padStart(2, '0')}`;
       }
       const dmyMatch = str.match(/^(\d{1,2})[./-](\d{1,2})[./-](\d{4})$/);
       if (dmyMatch) {
@@ -215,10 +439,26 @@
       return m ? m[1] : '';
     }
 
+    function syncYearOptions(list) {
+      const current = yearFilterEl.value;
+      const years = new Set(['2026', '2027', '2028', '2029', '2030']);
+      list.forEach((item) => {
+        const y = extractYear(item);
+        if (y) years.add(y);
+      });
+      const sorted = Array.from(years).sort((a, b) => Number(a) - Number(b));
+      yearFilterEl.innerHTML =
+        '<option value="ALL">كل الأعوام</option>' +
+        sorted.map((y) => `<option value="${y}">${y}</option>`).join('');
+      if (current === 'ALL' || sorted.includes(current)) {
+        yearFilterEl.value = current;
+      }
+    }
+
     function applyYearFilter() {
       const selectedYear = yearFilterEl.value;
       const filtered = selectedYear === 'ALL'
-        ? allExpenses.filter((item) => ALLOWED_YEARS.includes(extractYear(item)))
+        ? allExpenses
         : allExpenses.filter((item) => extractYear(item) === selectedYear);
       renderRows(filtered, selectedYear);
     }
@@ -226,7 +466,7 @@
     function exportPDF() {
       const selectedYear = yearFilterEl.value;
       document.getElementById('printYear').textContent =
-        selectedYear === 'ALL' ? 'العام: 2026 - 2030' : `العام: ${selectedYear}`;
+        selectedYear === 'ALL' ? 'العام: جميع الأعوام' : `العام: ${selectedYear}`;
 
       const now = new Date();
       const y = now.getFullYear();
@@ -236,40 +476,118 @@
       window.print();
     }
 
+    function printAllMonths() {
+      const selectedYear = yearFilterEl.value;
+      if (selectedYear === 'ALL') {
+        alert('اختر العام أولاً حتى يتم فصل الأشهر في أوراق مستقلة.');
+        return;
+      }
+
+      const monthNames = [
+        'يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو',
+        'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر'
+      ];
+
+      const yearExpenses = allExpenses.filter(
+        (item) => extractYear(item) === selectedYear
+      );
+
+      const pages = monthNames.map((monthName, index) => {
+        const monthNumber = String(index + 1).padStart(2, '0');
+        const monthRows = yearExpenses.filter((item) => {
+          const date = formatDotDate(item.date);
+          const match = date.match(/^\d{4}\.(\d{2})\./);
+          if (match) return match[1] === monthNumber;
+          return String(item.month || '').trim() === `شهر ${index + 1}`;
+        });
+
+        let total = 0;
+        const tableRows = monthRows.map((item, i) => {
+          const amount = Number(item.amount) || 0;
+          total += amount;
+          return `<tr>
+            <td>${i + 1}</td>
+            <td>${escapeHTML(formatDotDate(item.date))}</td>
+            <td>${escapeHTML(item.category || '')}</td>
+            <td>${escapeHTML(item.description || '')}</td>
+            <td class="month-amount">${amount.toLocaleString('en-US')}</td>
+            <td>${escapeHTML(item.notes || '-')}</td>
+          </tr>`;
+        }).join('');
+
+        return `<section class="month-page">
+          <div class="month-title">
+            <h2>💧 مصروفات مشروع مياه السوفعي</h2>
+            <div>كشف مصروفات شهر ${monthName} ${selectedYear}</div>
+          </div>
+          <div class="month-total">
+            الشهر: ${monthName} | عدد المصروفات: ${monthRows.length}
+            | الإجمالي: ${total.toLocaleString('en-US')}
+          </div>
+          <table>
+            <thead><tr>
+              <th>#</th><th>التاريخ</th><th>التصنيف</th>
+              <th>البيان</th><th>المبلغ</th><th>ملاحظات</th>
+            </tr></thead>
+            <tbody>${tableRows || '<tr><td colspan="6">لا توجد مصروفات لهذا الشهر</td></tr>'}</tbody>
+          </table>
+          <div class="month-signature">
+            <span>إعداد: نصر العامري - مدير المشروع</span>
+            <span>الاعتماد والتوقيع: ________________</span>
+          </div>
+        </section>`;
+      }).join('');
+
+      document.getElementById('monthlyPrint').innerHTML = pages;
+      document.body.classList.add('monthly-printing');
+      window.print();
+      setTimeout(() => document.body.classList.remove('monthly-printing'), 1000);
+    }
+
     async function loadExpenses() {
       setStatus('⏳ جاري جلب المصروفات من الشيت...');
       try {
         const res = await fetch(`${API_URL}?action=expenses_list&t=${Date.now()}`);
         const data = await res.json();
         allExpenses = Array.isArray(data) ? data : (data.expenses || []);
+        syncYearOptions(allExpenses);
         applyYearFilter();
         setStatus('✅ تم التحديث من الشيت');
       } catch (e) {
-        rowsEl.innerHTML = '<tr><td colspan="7">تعذر الجلب، تأكد من نشر السكربت وصلاحية Anyone</td></tr>';
+        const colspan = isAuthorized() ? 7 : 6;
+        rowsEl.innerHTML = `<tr><td colspan="${colspan}">تعذر الجلب، تأكد من نشر السكربت وصلاحية Anyone</td></tr>`;
         setStatus('❌ خطأ في الاتصال بالشيت');
       }
     }
 
     function renderRows(list, selectedYear = 'ALL') {
-      const yearLabel = selectedYear === 'ALL' ? '2026 - 2030' : selectedYear;
+      const authorized = isAuthorized();
+      const colspan = authorized ? 7 : 6;
+      const yearLabel = selectedYear === 'ALL' ? 'الكل' : selectedYear;
+
       if (!list.length) {
-        rowsEl.innerHTML = `<tr><td colspan="7">لا توجد مصروفات لعام ${yearLabel}</td></tr>`;
+        rowsEl.innerHTML = `<tr><td colspan="${colspan}">لا توجد مصروفات لعام ${yearLabel}</td></tr>`;
         summaryEl.textContent = `العام: ${yearLabel} | العدد: 0 | الإجمالي: 0`;
         return;
       }
+
       let total = 0;
       rowsEl.innerHTML = list.map((item, i) => {
         const amt = Number(item.amount) || 0;
         total += amt;
+        const safeId = escapeHTML(String(item.id ?? ''));
+        const delCell = authorized
+          ? `<td class="no-print cell-delete"><button type="button" class="btn-del" onclick="deleteExpense('${safeId}')">🗑️</button></td>`
+          : '';
         return `
           <tr>
             <td>${i + 1}</td>
-            <td>${formatDotDate(item.date)}</td>
-            <td>${item.category || ''}</td>
-            <td>${item.description || ''}</td>
+            <td>${escapeHTML(formatDotDate(item.date))}</td>
+            <td>${escapeHTML(item.category || '')}</td>
+            <td>${escapeHTML(item.description || '')}</td>
             <td class="amount-cell">${amt.toLocaleString('en-US')}</td>
-            <td>${item.notes || '-'}</td>
-            <td class="no-print"><button class="btn-del" onclick="deleteExpense('${item.id}')">🗑️</button></td>
+            <td>${escapeHTML(item.notes || '-')}</td>
+            ${delCell}
           </tr>
         `;
       }).join('');
@@ -278,6 +596,10 @@
 
     document.getElementById('expenseForm').addEventListener('submit', async (e) => {
       e.preventDefault();
+      if (!isAuthorized()) {
+        openAuthModal();
+        return;
+      }
       const dateVal = document.getElementById('date').value;
       const parts = dateVal.split('-');
       const dotDate = formatDotDate(dateVal);
@@ -290,7 +612,7 @@
         description: document.getElementById('description').value.trim(),
         amount: Number(document.getElementById('amount').value),
         notes: document.getElementById('notes').value.trim(),
-        createdBy: 'مدير المشروع'
+        createdBy: currentEditor
       };
       setStatus('⏳ جاري الحفظ في الشيت...');
       const fd = new FormData();
@@ -303,6 +625,10 @@
     });
 
     async function deleteExpense(id) {
+      if (!isAuthorized()) {
+        openAuthModal();
+        return;
+      }
       if (!confirm('حذف هذا المصروف من الشيت؟')) return;
       setStatus('⏳ جاري الحذف...');
       const fd = new FormData();
@@ -312,6 +638,7 @@
       setTimeout(loadExpenses, 1200);
     }
 
+    applyAuthUI();
     loadExpenses();
   </script>
 </body>
