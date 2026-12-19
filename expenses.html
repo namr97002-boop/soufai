@@ -38,7 +38,7 @@
         border-radius: 10px;
         padding: 14px;
       }
-      h1, form, .bar button, .no-print, .status { display: none !important; }
+      h1, form, .bar button, .bar select, .no-print, .status { display: none !important; }
 
       .print-header {
         display: block !important;
@@ -115,7 +115,7 @@
     <div class="print-header">
       <h2>💧 مصروفات مشروع مياه السوفعي</h2>
       <div class="print-meta">
-        <span>تقرير مالي رسمي (PDF)</span>
+        <span id="printYear">العام: جميع الأعوام</span>
         <span id="printDate"></span>
       </div>
     </div>
@@ -137,7 +137,12 @@
     </form>
 
     <div class="bar">
-      <div style="display:flex; gap:8px; flex-wrap:wrap;">
+      <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
+        <select id="yearFilter" onchange="applyYearFilter()" title="اختر العام للعرض والطباعة">
+          <option value="ALL">كل الأعوام</option>
+          <option value="2026">2026</option>
+          <option value="2027">2027</option>
+        </select>
         <button type="button" onclick="loadExpenses()">🔄 تحديث من الشيت</button>
         <button type="button" class="btn-pdf" onclick="exportPDF()">🖨️ طباعة PDF</button>
       </div>
@@ -172,6 +177,9 @@
     const statusEl = document.getElementById('status');
     const rowsEl = document.getElementById('rows');
     const summaryEl = document.getElementById('summary');
+    const yearFilterEl = document.getElementById('yearFilter');
+    let allExpenses = [];
+
     document.getElementById('date').value = new Date().toISOString().split('T')[0];
 
     function setStatus(msg) { statusEl.textContent = msg; }
@@ -193,7 +201,45 @@
       return str;
     }
 
+    function extractYear(item) {
+      if (item && item.year) {
+        const y = String(item.year).match(/\d{4}/);
+        if (y) return y[0];
+      }
+      const formatted = formatDotDate(item && item.date);
+      const m = formatted.match(/^(\d{4})\./);
+      return m ? m[1] : '';
+    }
+
+    function syncYearOptions(list) {
+      const current = yearFilterEl.value;
+      const years = new Set(['2026', '2027']);
+      list.forEach((item) => {
+        const y = extractYear(item);
+        if (y) years.add(y);
+      });
+      const sorted = Array.from(years).sort((a, b) => Number(b) - Number(a));
+      yearFilterEl.innerHTML =
+        '<option value="ALL">كل الأعوام</option>' +
+        sorted.map((y) => `<option value="${y}">${y}</option>`).join('');
+      if (current === 'ALL' || sorted.includes(current)) {
+        yearFilterEl.value = current;
+      }
+    }
+
+    function applyYearFilter() {
+      const selectedYear = yearFilterEl.value;
+      const filtered = selectedYear === 'ALL'
+        ? allExpenses
+        : allExpenses.filter((item) => extractYear(item) === selectedYear);
+      renderRows(filtered, selectedYear);
+    }
+
     function exportPDF() {
+      const selectedYear = yearFilterEl.value;
+      document.getElementById('printYear').textContent =
+        selectedYear === 'ALL' ? 'العام: جميع الأعوام' : `العام: ${selectedYear}`;
+
       const now = new Date();
       const y = now.getFullYear();
       const m = String(now.getMonth() + 1).padStart(2, '0');
@@ -207,8 +253,9 @@
       try {
         const res = await fetch(`${API_URL}?action=expenses_list&t=${Date.now()}`);
         const data = await res.json();
-        const list = Array.isArray(data) ? data : (data.expenses || []);
-        renderRows(list);
+        allExpenses = Array.isArray(data) ? data : (data.expenses || []);
+        syncYearOptions(allExpenses);
+        applyYearFilter();
         setStatus('✅ تم التحديث من الشيت');
       } catch (e) {
         rowsEl.innerHTML = '<tr><td colspan="7">تعذر الجلب، تأكد من نشر السكربت وصلاحية Anyone</td></tr>';
@@ -216,10 +263,11 @@
       }
     }
 
-    function renderRows(list) {
+    function renderRows(list, selectedYear = 'ALL') {
+      const yearLabel = selectedYear === 'ALL' ? 'الكل' : selectedYear;
       if (!list.length) {
-        rowsEl.innerHTML = '<tr><td colspan="7">لا توجد مصروفات</td></tr>';
-        summaryEl.textContent = 'العدد: 0 | الإجمالي: 0';
+        rowsEl.innerHTML = `<tr><td colspan="7">لا توجد مصروفات لعام ${yearLabel}</td></tr>`;
+        summaryEl.textContent = `العام: ${yearLabel} | العدد: 0 | الإجمالي: 0`;
         return;
       }
       let total = 0;
@@ -238,7 +286,7 @@
           </tr>
         `;
       }).join('');
-      summaryEl.textContent = `العدد: ${list.length} | الإجمالي: ${total.toLocaleString('en-US')}`;
+      summaryEl.textContent = `العام: ${yearLabel} | العدد: ${list.length} | الإجمالي: ${total.toLocaleString('en-US')}`;
     }
 
     document.getElementById('expenseForm').addEventListener('submit', async (e) => {
