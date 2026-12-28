@@ -7133,15 +7133,32 @@ const exportReportToPDF = () => {
 
   const copyStyles = (src, dst) => {
     const cs = window.getComputedStyle(src);
+
     if (!isTransparent(cs.backgroundColor)) {
       dst.style.setProperty('background-color', cs.backgroundColor, 'important');
     }
+
     if (cs.color) {
-      dst.style.setProperty('color', cs.color, 'important');
+      const color = cs.color.replace(/\s/g, '').toLowerCase();
+
+      const isWhite =
+        color === 'white' ||
+        color === '#fff' ||
+        color === '#ffffff' ||
+        color === 'rgb(255,255,255)' ||
+        color === 'rgba(255,255,255,1)';
+
+      dst.style.setProperty(
+        'color',
+        isWhite ? '#000000' : cs.color,
+        'important'
+      );
     }
+
     if (cs.borderColor) {
       dst.style.borderColor = cs.borderColor;
     }
+
     if (cs.textAlign) {
       dst.style.textAlign = cs.textAlign;
     }
@@ -7149,10 +7166,13 @@ const exportReportToPDF = () => {
 
   const cleanClone = (src) => {
     const clone = src.cloneNode(true);
-    clone.querySelectorAll('button, input, select, textarea, .no-print').forEach(el => el.remove());
+
+    clone.querySelectorAll('button, input, select, textarea, .no-print')
+      .forEach(el => el.remove());
 
     const srcCells = Array.from(src.querySelectorAll('th, td'));
     const dstCells = Array.from(clone.querySelectorAll('th, td'));
+
     srcCells.forEach((cell, i) => {
       if (dstCells[i]) copyStyles(cell, dstCells[i]);
     });
@@ -7162,6 +7182,7 @@ const exportReportToPDF = () => {
     } else {
       const srcRows = Array.from(src.querySelectorAll('tr'));
       const dstRows = Array.from(clone.querySelectorAll('tr'));
+
       srcRows.forEach((r, i) => {
         if (dstRows[i]) copyStyles(r, dstRows[i]);
       });
@@ -7174,17 +7195,26 @@ const exportReportToPDF = () => {
   const theadHtml = srcThead ? cleanClone(srcThead).outerHTML : '';
 
   const srcTbody = tableEl.querySelector('tbody');
+
   const allRows = srcTbody
     ? Array.from(srcTbody.querySelectorAll('tr'))
-    : Array.from(tableEl.querySelectorAll('tr')).filter(tr => !tr.closest('thead') && !tr.closest('tfoot'));
+    : Array.from(tableEl.querySelectorAll('tr'))
+        .filter(tr => !tr.closest('thead') && !tr.closest('tfoot'));
 
-  const lastRowIsTotal = allRows.length > 1 && allRows[allRows.length - 1].classList.contains('report-total-row');
-  const totalRowHtml = lastRowIsTotal ? cleanClone(allRows.pop()).outerHTML : '';
+  const lastRowIsTotal =
+    allRows.length > 1 &&
+    allRows[allRows.length - 1].classList.contains('report-total-row');
+
+  const totalRowHtml = lastRowIsTotal
+    ? cleanClone(allRows.pop()).outerHTML
+    : '';
 
   const totalPages = Math.max(1, Math.ceil(allRows.length / rowsPerPage));
 
   const d = win.document;
+
   d.open();
+
   d.write(`<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>تقرير القرى - ${reportMonth || ''} - ${year}</title>`);
 
   document.querySelectorAll('link[rel="stylesheet"]').forEach(link => {
@@ -7194,7 +7224,13 @@ const exportReportToPDF = () => {
   d.write(`
     <style>
       @page { size: A4 portrait; margin: 3mm; }
-      * { box-sizing: border-box; -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
+
+      * {
+        box-sizing: border-box;
+        -webkit-print-color-adjust: exact !important;
+        print-color-adjust: exact !important;
+      }
+
       html, body {
         direction: rtl;
         font-family: 'Cairo', 'Tajawal', 'Noto Sans Arabic', Arial, sans-serif;
@@ -7203,6 +7239,7 @@ const exportReportToPDF = () => {
         padding: 0;
         font-variant-numeric: tabular-nums lining-nums;
       }
+
       .sheet {
         width: 100%;
         min-height: 291mm;
@@ -7211,10 +7248,12 @@ const exportReportToPDF = () => {
         display: flex;
         flex-direction: column;
       }
+
       .sheet:last-child {
         page-break-after: auto;
         break-after: auto;
       }
+
       h2 {
         flex: 0 0 auto;
         text-align: center;
@@ -7225,12 +7264,17 @@ const exportReportToPDF = () => {
         line-height: 1.15;
         color: #000;
       }
+
       table {
         width: 100% !important;
         border-collapse: collapse !important;
         direction: rtl;
       }
-      thead { display: table-header-group; }
+
+      thead {
+        display: table-header-group;
+      }
+
       th, td {
         border: 0.5mm solid #111 !important;
         padding: 0.4mm 0.3mm !important;
@@ -7243,19 +7287,30 @@ const exportReportToPDF = () => {
         line-height: 1.1 !important;
         text-shadow: none !important;
       }
+
       tbody tr {
         height: var(--row-h, 7.2mm);
         break-inside: avoid !important;
         page-break-inside: avoid !important;
       }
+
       .report-total-row td {
         background: #ffb703 !important;
         color: #1a1a2e !important;
         font-weight: 900 !important;
       }
+
       @media screen {
-        body { background: #ddd; }
-        .sheet { background: #fff; margin: 6mm auto; padding: 2mm; box-shadow: 0 1px 8px #999; }
+        body {
+          background: #ddd;
+        }
+
+        .sheet {
+          background: #fff;
+          margin: 6mm auto;
+          padding: 2mm;
+          box-shadow: 0 1px 8px #999;
+        }
       }
     </style>
   </head><body>`);
@@ -7263,16 +7318,35 @@ const exportReportToPDF = () => {
   for (let p = 0; p < totalPages; p++) {
     const isFirst = p === 0;
     const isLast = p === totalPages - 1;
-    const slice = allRows.slice(p * rowsPerPage, (p + 1) * rowsPerPage);
 
-    const availableMm = 286 - (isFirst ? 8 : 0) - (isLast && totalRowHtml ? 9 : 0) - 10;
+    const slice = allRows.slice(
+      p * rowsPerPage,
+      (p + 1) * rowsPerPage
+    );
+
+    const availableMm =
+      286 -
+      (isFirst ? 8 : 0) -
+      (isLast && totalRowHtml ? 9 : 0) -
+      10;
+
     const computedRowMm = availableMm / Math.max(slice.length, 1);
-    const rowHeightMm = Math.max(5.5, Math.min(8.5, computedRowMm));
 
-    const rowsHtml = slice.map(srcRow => cleanClone(srcRow).outerHTML).join('');
+    const rowHeightMm = Math.max(
+      5.5,
+      Math.min(8.5, computedRowMm)
+    );
+
+    const rowsHtml = slice
+      .map(srcRow => cleanClone(srcRow).outerHTML)
+      .join('');
 
     d.write(`<section class="sheet" style="--row-h:${rowHeightMm.toFixed(2)}mm">`);
-    if (isFirst) d.write(`<h2>مشروع مياه السوفعي - تقرير القرى (${reportMonth || ''}) - ${year}</h2>`);
+
+    if (isFirst) {
+      d.write(`<h2>مشروع مياه السوفعي - تقرير القرى (${reportMonth || ''}) - ${year}</h2>`);
+    }
+
     d.write(`<table>`);
     d.write(theadHtml);
     d.write(`<tbody>${rowsHtml}${isLast ? totalRowHtml : ''}</tbody>`);
@@ -7299,7 +7373,6 @@ const exportReportToPDF = () => {
     setTimeout(startPrint, 1200);
   }
 };
-
 
 const syncRetriesRef = useRef(0);
 const pendingRef = useRef(pendingChanges);
@@ -10807,7 +10880,7 @@ useEffect(() => {
                         {reportVisible && (
                             <div className="report-modal" onClick={(e) => { if (e.target === e.currentTarget) closeReport(); }}>
                                 <div className="report-modal-content">
-                                                                   <div className="report-modal-header">
+                                                                                                       <div className="report-modal-header">
                                         <h2>
                                             <span>📊</span>
                                             تقرير القرى الشامل
@@ -10879,7 +10952,7 @@ useEffect(() => {
                                         </div>
 
                                         {renderReport()}
-                </div>
+                                    </div>
                                 </div>
                             </div>
                         )}
@@ -10887,6 +10960,7 @@ useEffect(() => {
                 </>
             );
         };
+
         // ============================================================
         //  تقديم التطبيق
         // ============================================================
