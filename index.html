@@ -5181,7 +5181,7 @@ function isValidBackup(backup) {
 </div>
 
 <div className="login-title">مشروع مياه السوفعي</div>
-<div className="login-sub">نظام الرقابة والتحكم المركزي 2026</div>
+<div className="login-sub">نظام الرقابة والتحكم المركزي من 2026 إلى 2030</div>
 
 <div className="login-time-date">
     <div className="time-display" id="clockDisplay">{time}</div>
@@ -6832,8 +6832,139 @@ if (isYearLocked) {
     }
 }, [showSync, markAsPending, markAsSynced, villageAPIs, setSyncingCells]);
 
-            // ===== Refs ثابتة =====
+// ===== Refs ثابتة =====
 const selfRef = useRef();
+
+const exportTableToPDF = () => {
+  const tableEl = document.querySelector('table');
+  if (!tableEl) {
+    alert('⚠️ لا يوجد جدول معروض حالياً للتصدير');
+    return;
+  }
+
+  const win = window.open('', '_blank');
+  if (!win) {
+    alert('⚠️ اسمح بالنوافذ المنبثقة في المتصفح ثم جرّب مرة أخرى');
+    return;
+  }
+
+  const year = window.CURRENT_YEAR || '2026';
+  const rowsPerPage = 21;
+
+  const copyStyles = (src, dst) => {
+    const cs = window.getComputedStyle(src);
+    if (cs.backgroundColor && cs.backgroundColor !== 'rgba(0, 0, 0, 0)' && cs.backgroundColor !== 'transparent') {
+      dst.style.backgroundColor = cs.backgroundColor;
+    }
+    if (cs.color) dst.style.color = cs.color;
+    if (cs.fontWeight) dst.style.fontWeight = cs.fontWeight;
+    if (cs.borderColor) dst.style.borderColor = cs.borderColor;
+  };
+
+  const cloneSection = (sec) => {
+    if (!sec) return '';
+    const c = sec.cloneNode(true);
+    c.querySelectorAll('button, input, select, .no-print').forEach((el) => el.remove());
+
+    const srcRows = sec.querySelectorAll('tr');
+    const dstRows = c.querySelectorAll('tr');
+    srcRows.forEach((sr, rIdx) => {
+      const dr = dstRows[rIdx];
+      if (!dr) return;
+      copyStyles(sr, dr);
+      const sc = sr.querySelectorAll('th, td');
+      const dc = dr.querySelectorAll('th, td');
+      sc.forEach((cell, cIdx) => dc[cIdx] && copyStyles(cell, dc[cIdx]));
+    });
+    return c.outerHTML;
+  };
+
+  const srcThead = tableEl.querySelector('thead');
+  const theadHtml = cloneSection(srcThead);
+
+  const srcTbody = tableEl.querySelector('tbody');
+  const allRows = srcTbody
+    ? Array.from(srcTbody.querySelectorAll('tr'))
+    : Array.from(tableEl.querySelectorAll('tr')).filter(
+        (tr) => !tr.closest('thead') && !tr.closest('tfoot')
+      );
+
+  const srcTfoot = tableEl.querySelector('tfoot');
+  const tfootHtml = cloneSection(srcTfoot);
+
+  const totalPages = Math.max(1, Math.ceil(allRows.length / rowsPerPage));
+
+  const bodyStyle = window.getComputedStyle(document.body);
+  const pageBg = bodyStyle.backgroundColor && bodyStyle.backgroundColor !== 'rgba(0, 0, 0, 0)'
+    ? bodyStyle.backgroundColor
+    : '#ffffff';
+  const pageColor = bodyStyle.color || '#111111';
+
+  const d = win.document;
+  d.open();
+  d.write('<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="UTF-8"><title>مشروع مياه السوفعي ' + year + '</title>');
+
+  document.querySelectorAll('link[rel="stylesheet"]').forEach((lnk) => {
+    d.write('<link rel="stylesheet" href="' + lnk.href + '">');
+  });
+
+  d.write(
+    '<style>' +
+      '@page { size: A4 landscape; margin: 5mm; }' +
+      '*, *::before, *::after { -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; color-adjust: exact !important; box-sizing: border-box; }' +
+      'html, body { direction: rtl; font-family: "Tajawal", sans-serif; background: ' + pageBg + '; color: ' + pageColor + '; margin: 0; padding: 0; }' +
+      '.sheet { page-break-after: always; break-after: page; width: 100%; }' +
+      '.sheet:last-child { page-break-after: auto; break-after: auto; }' +
+      'h2 { text-align: center; margin: 0 0 6px; font-size: 18px; line-height: 1.2; color: ' + pageColor + '; }' +
+      'table { width: 100% !important; border-collapse: collapse !important; table-layout: auto; font-size: 12px; }' +
+      'th, td { border: 1px solid rgba(0,0,0,0.28) !important; padding: 4px 6px !important; line-height: 1.25; text-align: center !important; white-space: nowrap; position: static !important; }' +
+      'tr { break-inside: avoid; page-break-inside: avoid; }' +
+    '</style></head><body>'
+  );
+
+  for (let p = 0; p < totalPages; p++) {
+    const isFirst = p === 0;
+    const isLast = p === totalPages - 1;
+    const slice = allRows.slice(p * rowsPerPage, (p + 1) * rowsPerPage);
+
+    const rowsHtml = slice
+      .map((srcRow) => {
+        const rc = srcRow.cloneNode(true);
+        rc.querySelectorAll('button, input, select, .no-print').forEach((el) => el.remove());
+        copyStyles(srcRow, rc);
+        const sc = srcRow.querySelectorAll('th, td');
+        const dc = rc.querySelectorAll('th, td');
+        sc.forEach((cell, cIdx) => dc[cIdx] && copyStyles(cell, dc[cIdx]));
+        return rc.outerHTML;
+      })
+      .join('');
+
+    d.write('<div class="sheet">');
+    if (isFirst) {
+      d.write('<h2>مشروع مياه السوفعي - ' + year + '</h2>');
+    }
+    d.write('<table>');
+    d.write(theadHtml);
+    d.write('<tbody>' + rowsHtml + '</tbody>');
+    if (isLast && tfootHtml) {
+      d.write(tfootHtml);
+    }
+    d.write('</table>');
+    d.write('</div>');
+  }
+
+  d.write('</body></html>');
+  d.close();
+
+  win.onload = () => {
+    setTimeout(() => {
+      win.focus();
+      win.print();
+    }, 300);
+  };
+};
+
+
 const syncRetriesRef = useRef(0);
 const pendingRef = useRef(pendingChanges);
 const pendingChangesRef = useRef(pendingChanges);
@@ -9183,6 +9314,32 @@ useEffect(() => {
     </button>
     <span style={{ fontSize: '12px', color: '#ff6b6b', textAlign: 'center', fontWeight: 'bold' }}>بدون اشتراك</span>
 </div>
+{/* ===== زر تصدير PDF ===== */}
+<div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '2px' }}>
+    <button
+        type="button"
+        onClick={exportTableToPDF}
+        style={{
+            width: '32px',
+            height: '32px',
+            borderRadius: '8px',
+            border: '2px solid rgba(212, 175, 55, 0.45)',
+            background: 'linear-gradient(135deg, #d4af37, #b45309)',
+            color: 'white',
+            cursor: 'pointer',
+            fontSize: '14px',
+            transition: 'all 0.3s ease',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center'
+        }}
+        title="تصدير الجدول إلى PDF"
+    >
+        📄
+    </button>
+    <span style={{ fontSize: '12px', color: '#facc15', textAlign: 'center', fontWeight: 'bold' }}>تصدير</span>
+</div>
+
 {/* ===== زر المصروفات ===== */}
 <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '2px' }}>
     <button
@@ -15737,52 +15894,44 @@ window.__getYearReportData = async function(subscriberName, subscriberMeter) {
 
 })();
 // ============================================================
-// 💬 نظام أزرار الرسائل - النسخة الخفيفة السريعة (نهائية v2)
-// ✅ iframe واحد للأبد (صفر بطء)
-// ✅ الزر يبقى أحمر دائماً
-// ✅ الرسالة بصيغة 11 حقلاً كاملة
-// ✅ انتظار ذكي خفيف عند تغيير القرية/الشهر (يفحص صف واحد فقط)
-// ✅ debounce + حماية تزامن
-// ⚡ سريع في الإرسال + موثوق في تغيير القائمة
+// 💬 نظام أزرار الرسائل v5.3 - PERFECT FORMAT
+// ✅ صياغة الرسالة مطابقة تماماً للنموذج
+// ✅ اشتراك (بدون "ال") متصل بالرقم
+// ✅ باقي الحقول في أسطر منفصلة
 // ============================================================
 (function() {
     'use strict';
-    
-    var smsFrame = null;
+
     var _addTimer = null;
+    var _changeWaiter = null;
+    var _observer = null;
     var _isAdding = false;
-    
+
     // ============================================================
-    // 1. إرسال SMS — iframe واحد للأبد
+    // 1. إرسال SMS مباشر ونظيف
     // ============================================================
     function sendSMS(phone, message) {
         var url = 'sms:' + phone + '?body=' + encodeURIComponent(message);
-        
         try {
-            if (!smsFrame || !document.contains(smsFrame)) {
-                if (smsFrame) { try { smsFrame.remove(); } catch(e) {} }
-                smsFrame = document.createElement('iframe');
-                smsFrame.style.cssText = 'position:fixed;width:0;height:0;border:0;visibility:hidden;pointer-events:none;opacity:0;';
-                document.body.appendChild(smsFrame);
-            }
-            
-            try {
-                smsFrame.contentWindow.location.replace(url);
-            } catch(e) {
-                smsFrame.src = url;
-            }
+            var link = document.createElement('a');
+            link.href = url;
+            link.style.display = 'none';
+            document.body.appendChild(link);
+            link.click();
+            setTimeout(function() {
+                try { link.remove(); } catch (e) {}
+            }, 300);
             return true;
-            
-        } catch(err) {
+        } catch (err) {
             try {
                 window.location.href = url;
                 return true;
-            } catch(e2) {
+            } catch (e) {
                 return false;
             }
         }
     }
-    
+
     // ============================================================
     // 2. قراءة الشهر
     // ============================================================
@@ -15790,8 +15939,8 @@ window.__getYearReportData = async function(subscriberName, subscriberMeter) {
         var sidebar = document.querySelector('.app-sidebar');
         if (sidebar) {
             var selects = sidebar.querySelectorAll('select');
-            for (var s = 0; s < selects.length; s++) {
-                var val = selects[s].value || '';
+            for (var i = 0; i < selects.length; i++) {
+                var val = selects[i].value || '';
                 if (val.indexOf('شهر ') === 0) {
                     return val.replace('شهر ', '').trim();
                 }
@@ -15799,107 +15948,146 @@ window.__getYearReportData = async function(subscriberName, subscriberMeter) {
         }
         return '1';
     }
-    
+
     // ============================================================
-    // 3. إضافة الأزرار
+    // 3. استخراج نص سريع
+    // ============================================================
+    function getCellText(cell) {
+        if (!cell) return '';
+        return (cell.textContent || '').replace(/💬|✓/g, '').trim();
+    }
+
+    // ============================================================
+    // 4. إضافة الأزرار
     // ============================================================
     function addButtons() {
         if (_isAdding) return 0;
         _isAdding = true;
-        
+        var added = 0;
+
         try {
             var table = document.querySelector('#tableWrapper table');
             if (!table) return 0;
-            
-            var rows = table.querySelectorAll('tbody tr');
-            var added = 0;
-            
+
+            var rows = table.querySelectorAll('tr');
             for (var i = 0; i < rows.length; i++) {
                 var row = rows[i];
-                
-                if (row.classList.contains('row-0') || 
-                    row.classList.contains('row-1') || 
-                    row.classList.contains('total-row')) continue;
-                
+
+                if (
+                    row.classList.contains('row-0') ||
+                    row.classList.contains('row-1') ||
+                    row.classList.contains('total-row') ||
+                    row.classList.contains('header') ||
+                    row.classList.contains('thead')
+                ) continue;
+
                 var firstCell = row.cells[0];
                 if (!firstCell) continue;
                 if (firstCell.querySelector('.sms-btn-simple')) continue;
-                
+
                 var btn = document.createElement('button');
+                btn.type = 'button';
                 btn.className = 'sms-btn-simple';
                 btn.textContent = '💬';
-                btn.style.cssText = 'background:#25D366;border:none;color:#fff;border-radius:50%;width:34px;height:34px;cursor:pointer;font-size:16px;margin-left:6px;padding:0;flex-shrink:0;';
-                
-                btn.onclick = (function(r, b) {
-                    return function(e) {
-                        e.preventDefault();
-                        e.stopPropagation();
-                        
-                        if (b.disabled) return;
-                        
-                        try {
-                            var c = r.cells;
-                            
-                            var phone     = (c[0].textContent || '').trim();
-                            var previous  = parseFloat(c[2].textContent) || 0;
-                            var current   = parseFloat(c[3].textContent) || 0;
-                            var diff      = parseFloat(c[4].textContent) || 0;
-                            var diffDec   = (c[5].textContent || '').trim();
-                            var value     = parseFloat(c[6].textContent) || 0;
-                            var sub       = parseFloat(c[7].textContent) || 0;
-                            var arrears   = parseFloat(c[8].textContent) || 0;
-                            var total     = parseFloat(c[9].textContent) || 0;
-                            var paid      = parseFloat(c[11].textContent) || 0;
-                            var remain    = parseFloat(c[12].textContent) || 0;
-                            
-                            var month = getMonth();
-                            
-                            var msg = 'فاتورةشهر' + month + '\n';
-                            msg += 'القراءةالسابقة\n' + previous + '\n';
-                            msg += 'القراءةالحالية\n' + current + '\n';
-                            msg += 'الفارق' + diff + (diffDec && diffDec !== '0' ? '.' + diffDec : '') + '\n';
-                            msg += 'القيمة' + value + '\n';
-                            msg += 'الاشتراك' + sub + '\n';
-                            msg += 'المتأخرات\n' + arrears + '\n';
-                            msg += 'المجموع\n' + total + '\n';
-                            msg += 'المسلم' + paid + '\n';
-                            msg += 'المتبقي' + remain;
-                            if (remain >= 5000) msg += '\n⚠️إنذار بالفصل';
-                            
-                            var clean = phone.replace(/\s/g, '').replace(/-/g, '').replace(/^0/, '');
-                            if (/^7\d{8}$/.test(clean)) clean = '+967' + clean;
-                            
-                            if (clean.length >= 9) {
-                                sendSMS(clean, msg);
-                            } else {
-                                alert('⚠️ رقم الجوال غير صحيح:\n' + phone);
-                            }
-                            
-                            b.disabled = true;
-                            b.dataset.busy = '1';
-                            b.style.background = '#FF4444';
-                            b.textContent = '✓';
-                            b.title = 'تم الإرسال - ' + new Date().toLocaleTimeString('ar-EG');
-                            
-                        } catch(err) {
-                            alert('❌ خطأ: ' + err.message);
-                        }
-                    };
-                })(row, btn);
-                
+                btn.title = 'إرسال رسالة';
+                btn.style.cssText =
+                    'background:#25D366;border:none;color:#fff;border-radius:50%;' +
+                    'width:34px;height:34px;cursor:pointer;font-size:16px;' +
+                    'margin-left:6px;padding:0;flex-shrink:0;' +
+                    'display:inline-flex;align-items:center;justify-content:center;' +
+                    'position:relative;z-index:10;';
+
                 firstCell.insertBefore(btn, firstCell.firstChild);
                 added++;
             }
-            
-            return added;
-            
+        } catch (err) {
+            console.error('SMS Add Error:', err);
         } finally {
             _isAdding = false;
         }
+        return added;
     }
-    
+
     // ============================================================
-    // 4. جدولة الإضافة (debounce)
+    // 5. Event Delegation - صياغة الرسالة الدقيقة
+    // ============================================================
+    document.addEventListener('click', function(e) {
+        var btn = e.target.closest('.sms-btn-simple');
+        if (!btn || btn.disabled) return;
+
+        e.preventDefault();
+        e.stopPropagation();
+
+        try {
+            var row = btn.closest('tr');
+            if (!row) return;
+            var c = row.cells;
+
+            var phoneRaw = getCellText(c[0]);
+            var previous = parseFloat(getCellText(c[2])) || 0;
+            var current  = parseFloat(getCellText(c[3])) || 0;
+            var diff     = parseFloat(getCellText(c[4])) || 0;
+            var diffDec  = getCellText(c[5]);
+            var value    = parseFloat(getCellText(c[6])) || 0;
+            var sub      = parseFloat(getCellText(c[7])) || 0;
+            var arrears  = parseFloat(getCellText(c[8])) || 0;
+            var total    = parseFloat(getCellText(c[9])) || 0;
+            var paid     = parseFloat(getCellText(c[11])) || 0;
+            var remain   = parseFloat(getCellText(c[12])) || 0;
+
+            var month = getMonth();
+
+            // ==========================================
+            // بناء الرسالة بالصيغة المطلوبة بالضبط
+            // ==========================================
+            var msg = 'فاتورةشهر' + month + '\n';
+            msg += 'القراءةالسابقة\n' + previous + '\n';
+            msg += 'القراءةالحالية\n' + current + '\n';
+            msg += 'الفارق' + diff + (diffDec && diffDec !== '0' ? '.' + diffDec : '') + '\n';
+            msg += 'القيمة' + value + '\n';
+            msg += 'اشتراك' + sub + '\n';  // ⭐ اشتراك بدون "ال"
+            msg += 'المتأخرات\n' + arrears + '\n';
+            msg += 'المجموع\n' + total + '\n';
+            msg += 'المسلم\n' + paid + '\n';
+            msg += 'المتبقي\n' + remain;
+
+            // شرط إنذار الفصل: 5000 فأكثر فقط
+            if (remain >= 5000) {
+                msg += '\n⚠️إنذار بالفصل';
+            }
+            // ==========================================
+
+            var clean = phoneRaw.replace(/\s/g, '').replace(/-/g, '').replace(/^0/, '');
+            if (/^7\d{8}$/.test(clean)) {
+                clean = '+967' + clean;
+            }
+
+            if (!/^\+?\d{9,15}$/.test(clean)) {
+                alert('⚠️ رقم الجوال غير صحيح:\n' + phoneRaw);
+                return;
+            }
+
+            btn.disabled = true;
+            btn.dataset.busy = '1';
+            btn.style.background = '#FF4444';
+            btn.textContent = '✓';
+            btn.title = 'تم فتح الإرسال - ' + new Date().toLocaleTimeString('ar-EG');
+
+            if (!sendSMS(clean, msg)) {
+                btn.disabled = false;
+                delete btn.dataset.busy;
+                btn.style.background = '#25D366';
+                btn.textContent = '💬';
+                alert('تعذر فتح تطبيق الرسائل');
+            }
+        } catch (err) {
+            console.error('SMS Error:', err);
+            alert('❌ خطأ: ' + err.message);
+        }
+    }, true);
+
+    // ============================================================
+    // 6. جدولة الإضافة (Debounce)
     // ============================================================
     function scheduleAdd(delay) {
         if (_addTimer) clearTimeout(_addTimer);
@@ -15908,150 +16096,127 @@ window.__getYearReportData = async function(subscriberName, subscriberMeter) {
             addButtons();
         }, delay || 500);
     }
-    
+
     // ============================================================
-    // 5. التشغيل الأولي
+    // 7. إعادة تعيين الأزرار
     // ============================================================
-    function start() {
-        if (document.querySelector('#tableWrapper table')) {
-            addButtons();
-        } else {
-            setTimeout(start, 1000);
+    function resetButtons() {
+        var buttons = document.querySelectorAll('.sms-btn-simple');
+        for (var i = 0; i < buttons.length; i++) {
+            var btn = buttons[i];
+            btn.disabled = false;
+            btn.style.background = '#25D366';
+            btn.textContent = '💬';
+            btn.title = 'إرسال رسالة';
+            delete btn.dataset.busy;
         }
     }
-    
-    if (document.readyState === 'loading') {
-        document.addEventListener('DOMContentLoaded', function() { setTimeout(start, 2000); });
-    } else {
-        setTimeout(start, 2000);
-    }
-    
+
     // ============================================================
-    // 6. مراقبة الجدول (debounce — لا بطء)
+    // 8. مراقبة الجدول
     // ============================================================
-    setTimeout(function() {
+    function startObserver() {
         var wrapper = document.getElementById('tableWrapper');
-        if (wrapper) {
-            var observer = new MutationObserver(function(mutations) {
-                var significant = false;
-                for (var m = 0; m < mutations.length; m++) {
-                    var mut = mutations[m];
-                    if (mut.type !== 'childList') continue;
-                    var nodes = mut.addedNodes;
-                    for (var n = 0; n < nodes.length; n++) {
-                        var node = nodes[n];
-                        if (node.nodeType !== 1) continue;
-                        if (node.classList && node.classList.contains('sms-btn-simple')) continue;
-                        if (node.nodeName === 'TABLE' || 
-                            node.nodeName === 'TBODY' || 
-                            node.nodeName === 'TR') {
-                            significant = true;
-                            break;
-                        }
-                    }
-                    if (significant) break;
+        if (!wrapper || _observer) return;
+
+        _observer = new MutationObserver(function(mutations) {
+            var changed = false;
+            for (var i = 0; i < mutations.length; i++) {
+                if (mutations[i].addedNodes.length > 0) {
+                    changed = true;
+                    break;
                 }
-                
-                if (significant) scheduleAdd(800);
-            });
-            observer.observe(wrapper, { childList: true, subtree: true });
-        }
-    }, 3000);
-    
+            }
+            if (changed) scheduleAdd(500);
+        });
+
+        var target = wrapper.querySelector('tbody') || wrapper;
+_observer.observe(target, { childList: true });
+    }
+
     // ============================================================
-    // 7. ✅ عند تغيير القرية/الشهر — انتظار ذكي خفيف
-    //    يفحص صف واحد فقط (لا 10000 صف) = سريع جداً
+    // 9. تغيير الشهر أو القرية
     // ============================================================
     document.addEventListener('change', function(e) {
         if (e.target.tagName !== 'SELECT') return;
-        
-        console.log('🔄 تغيير القائمة — انتظار الجدول الجديد...');
-        
-        // إعادة تعيين الأزرار القديمة
-        document.querySelectorAll('.sms-btn-simple').forEach(function(b) {
-            b.disabled = false;
-            b.style.background = '#25D366';
-            b.textContent = '💬';
-            b.title = 'إرسال رسالة';
-            delete b.dataset.busy;
-        });
-        
-        // حذف iframe
-        if (smsFrame) {
-            try { smsFrame.remove(); } catch(e) {}
-            smsFrame = null;
+
+        if (_changeWaiter) {
+            clearInterval(_changeWaiter);
+            _changeWaiter = null;
         }
-        
-        // ✅ حفظ بصمة أول صف من الجدول القديم
+
+        resetButtons();
+
         var oldTable = document.querySelector('#tableWrapper table');
-        var oldFirstText = oldTable && oldTable.rows.length > 1 
-            ? (oldTable.rows[1].cells[0].textContent || '') 
-            : '';
-        
+        var oldFirstText = (oldTable && oldTable.rows.length > 1 && oldTable.rows[1].cells[0])
+            ? getCellText(oldTable.rows[1].cells[0])
+            : '__EMPTY__';
+
         var attempts = 0;
-        var maxAttempts = 40;  // 40 × 500ms = 20 ثانية كحد أقصى
-        
-        var waiter = setInterval(function() {
+        var maxAttempts = 30;
+
+        _changeWaiter = setInterval(function() {
             attempts++;
-            
             var table = document.querySelector('#tableWrapper table');
+
             if (!table || table.rows.length < 2) {
-                if (attempts >= maxAttempts) clearInterval(waiter);
+                if (attempts >= maxAttempts) {
+                    clearInterval(_changeWaiter);
+                    _changeWaiter = null;
+                    scheduleAdd(300);
+                }
                 return;
             }
-            
-            // ✅ فحص خفيف جداً: هل تغيّر أول صف؟ (صف واحد فقط)
-            var newFirstText = table.rows[1].cells[0].textContent || '';
-            var isNewTable = (newFirstText !== oldFirstText) || oldFirstText === '';
-            
-            if (isNewTable) {
-                clearInterval(waiter);
+
+            var firstCell = table.rows[1].cells[0];
+            var newFirstText = firstCell ? getCellText(firstCell) : '';
+            var isNewTable = newFirstText !== oldFirstText || oldFirstText === '__EMPTY__';
+
+            if (isNewTable || attempts >= maxAttempts) {
+                clearInterval(_changeWaiter);
+                _changeWaiter = null;
                 addButtons();
-                console.log('✅ جدول جديد — أزرار أُضيفت (محاولة ' + attempts + ')');
-            } else if (attempts >= maxAttempts) {
-                clearInterval(waiter);
-                addButtons();
-                console.warn('⚠️ انتهت المحاولات — محاولة أخيرة');
             }
-        }, 500);
-        
+        }, 300);
     }, true);
-    
+
     // ============================================================
-    // 8. أوامر المطور
+    // 10. التشغيل الأولي
     // ============================================================
-    window.addSmsButtons = addButtons;
+    function start() {
+        var table = document.querySelector('#tableWrapper table');
+        if (!table) {
+            setTimeout(start, 1000);
+            return;
+        }
+        addButtons();
+        startObserver();
+    }
+
+    if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', function() { setTimeout(start, 1500); });
+    } else {
+        setTimeout(start, 1500);
+    }
+
+    // ============================================================
+    // 11. أوامر المطور
+    // ============================================================
+    window.addSmsButtons = function() { addButtons(); };
     
     window.smsStatus = function() {
-        var sentCount = document.querySelectorAll('.sms-btn-simple[data-busy="1"]').length;
         console.log('📊 حالة النظام:', {
-            'إجمالي الأزرار': document.querySelectorAll('.sms-btn-simple').length,
-            'أزرار مرسلة (حمراء)': sentCount,
-            'iframe SMS': smsFrame ? '✅ (دائم)' : '❌',
-            'إضافة جارية': _isAdding,
-            'مؤقت معلق': _addTimer ? '⏳' : '❌'
+            'الأزرار': document.querySelectorAll('.sms-btn-simple').length,
+            'المؤقتات': _addTimer ? 'نشط' : 'متوقف'
         });
     };
-    
+
     window.resetSmsButtons = function() {
-        document.querySelectorAll('.sms-btn-simple').forEach(function(b) {
-            b.disabled = false;
-            b.style.background = '#25D366';
-            b.textContent = '💬';
-            b.title = 'إرسال رسالة';
-            delete b.dataset.busy;
-        });
-        if (smsFrame) { try { smsFrame.remove(); } catch(e) {} smsFrame = null; }
-        alert('✅ تم إعادة تعيين جميع الأزرار وتنظيف الذاكرة');
+        resetButtons();
+        if (_changeWaiter) { clearInterval(_changeWaiter); _changeWaiter = null; }
     };
-    
-    // ✅ أمر يدوي لإضافة الأزرار فوراً
-    window.forceWaitAdd = function() {
-        addButtons();
-    };
-    
-    console.log('%c✅ نظام الأزرار (سريع + خفيف + انتظار ذكي) جاهز', 'background:#25D366;color:#fff;padding:4px 10px;border-radius:4px;font-weight:bold;');
-    console.log('💡 أوامر: smsStatus() | resetSmsButtons() | addSmsButtons() | forceWaitAdd()');
+
+    console.log('%c✅ SMS SYSTEM v5.3 PERFECT FORMAT READY', 'background:#25D366;color:#fff;padding:7px 12px;font-weight:bold;border-radius:4px;');
 })();
 </script>
 <script>
@@ -16389,7 +16554,7 @@ async function showEmergencyMemoryPanel() {
                         margin-bottom:18px;max-height:150px;overflow-y:auto;">
                 <div style="padding:8px 12px;font-size:12px;opacity:0.6;
                             border-bottom:1px solid rgba(255,255,255,0.05);">
-                    📊 أكبر مفاتيح localStorage:
+                    ?? أكبر مفاتيح localStorage:
                 </div>
                 ${topKeysHTML || '<div style="padding:15px;text-align:center;opacity:0.4;">لا توجد بيانات</div>'}
             </div>
