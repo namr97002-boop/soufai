@@ -6836,7 +6836,7 @@ if (isYearLocked) {
 const selfRef = useRef();
 
 const exportTableToPDF = () => {
-  const tableEl = document.querySelector('table');
+  const tableEl = document.querySelector('#tableWrapper table');
   if (!tableEl) {
     alert('⚠️ لا يوجد جدول معروض حالياً للتصدير');
     return;
@@ -6849,121 +6849,236 @@ const exportTableToPDF = () => {
   }
 
   const year = window.CURRENT_YEAR || '2026';
-  const rowsPerPage = 21;
+  const rowsPerPage = 18; // ارتفاع أكبر ووضوح أعلى للأرقام (عدّلها إلى 20 حسب الحاجة)
+
+  const isTransparent = (val) =>
+    !val || val === 'rgba(0, 0, 0, 0)' || val === 'transparent';
 
   const copyStyles = (src, dst) => {
     const cs = window.getComputedStyle(src);
-    if (cs.backgroundColor && cs.backgroundColor !== 'rgba(0, 0, 0, 0)' && cs.backgroundColor !== 'transparent') {
-      dst.style.backgroundColor = cs.backgroundColor;
+    if (!isTransparent(cs.backgroundColor)) {
+      dst.style.setProperty('background-color', cs.backgroundColor, 'important');
     }
-    if (cs.color) dst.style.color = cs.color;
-    if (cs.fontWeight) dst.style.fontWeight = cs.fontWeight;
-    if (cs.borderColor) dst.style.borderColor = cs.borderColor;
+    if (cs.color) {
+      dst.style.setProperty('color', cs.color, 'important');
+    }
+    if (cs.borderColor) {
+      dst.style.borderColor = cs.borderColor;
+    }
+    if (cs.textAlign) {
+      dst.style.textAlign = cs.textAlign;
+    }
   };
 
-  const cloneSection = (sec) => {
-    if (!sec) return '';
-    const c = sec.cloneNode(true);
-    c.querySelectorAll('button, input, select, .no-print').forEach((el) => el.remove());
+  const removeMeterColumn = (row) => {
+    const cells = Array.from(row.children).filter(el => el.matches('th, td'));
+    if (!cells.length) return;
 
-    const srcRows = sec.querySelectorAll('tr');
-    const dstRows = c.querySelectorAll('tr');
-    srcRows.forEach((sr, rIdx) => {
-      const dr = dstRows[rIdx];
-      if (!dr) return;
-      copyStyles(sr, dr);
-      const sc = sr.querySelectorAll('th, td');
-      const dc = dr.querySelectorAll('th, td');
-      sc.forEach((cell, cIdx) => dc[cIdx] && copyStyles(cell, dc[cIdx]));
+    // صف اسم القرية المدمج بعد حذف عمود العداد
+    if (cells.length === 1 && cells[0].hasAttribute('colspan')) {
+      cells[0].setAttribute('colspan', '13');
+      return;
+    }
+
+    // حذف عمود العداد (data-col="0" أو أول عمود)
+    const meterCell = row.querySelector('th[data-col="0"], td[data-col="0"]');
+    if (meterCell) {
+      meterCell.remove();
+    } else {
+      cells[0].remove();
+    }
+  };
+
+  const cleanClone = (src) => {
+    const clone = src.cloneNode(true);
+    clone.querySelectorAll('button, input, select, textarea, .no-print').forEach(el => el.remove());
+
+    const srcCells = Array.from(src.querySelectorAll('th, td'));
+    const dstCells = Array.from(clone.querySelectorAll('th, td'));
+    srcCells.forEach((cell, i) => {
+      if (dstCells[i]) copyStyles(cell, dstCells[i]);
     });
-    return c.outerHTML;
+
+    if (clone.tagName === 'TR') {
+      copyStyles(src, clone);
+      removeMeterColumn(clone);
+    } else {
+      const srcRows = Array.from(src.querySelectorAll('tr'));
+      const dstRows = Array.from(clone.querySelectorAll('tr'));
+      srcRows.forEach((r, i) => {
+        if (dstRows[i]) copyStyles(r, dstRows[i]);
+      });
+      clone.querySelectorAll('tr').forEach(removeMeterColumn);
+    }
+
+    return clone;
   };
+
+  const colgroupHtml = `
+    <colgroup>
+      <col style="width: 23%;">
+      <col style="width: 6.4%;">
+      <col style="width: 6.4%;">
+      <col style="width: 6.2%;">
+      <col style="width: 6.2%;">
+      <col style="width: 6.6%;">
+      <col style="width: 6.4%;">
+      <col style="width: 6.6%;">
+      <col style="width: 7.2%;">
+      <col style="width: 5.8%;">
+      <col style="width: 6.6%;">
+      <col style="width: 7.2%;">
+      <col style="width: 6.2%;">
+    </colgroup>
+  `;
 
   const srcThead = tableEl.querySelector('thead');
-  const theadHtml = cloneSection(srcThead);
-
+  const theadHtml = srcThead ? cleanClone(srcThead).outerHTML : '';
   const srcTbody = tableEl.querySelector('tbody');
   const allRows = srcTbody
     ? Array.from(srcTbody.querySelectorAll('tr'))
-    : Array.from(tableEl.querySelectorAll('tr')).filter(
-        (tr) => !tr.closest('thead') && !tr.closest('tfoot')
-      );
-
+    : Array.from(tableEl.querySelectorAll('tr')).filter(tr => !tr.closest('thead') && !tr.closest('tfoot'));
   const srcTfoot = tableEl.querySelector('tfoot');
-  const tfootHtml = cloneSection(srcTfoot);
+  const tfootHtml = srcTfoot ? cleanClone(srcTfoot).outerHTML : '';
 
   const totalPages = Math.max(1, Math.ceil(allRows.length / rowsPerPage));
 
-  const bodyStyle = window.getComputedStyle(document.body);
-  const pageBg = bodyStyle.backgroundColor && bodyStyle.backgroundColor !== 'rgba(0, 0, 0, 0)'
-    ? bodyStyle.backgroundColor
-    : '#ffffff';
-  const pageColor = bodyStyle.color || '#111111';
-
   const d = win.document;
   d.open();
-  d.write('<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="UTF-8"><title>مشروع مياه السوفعي ' + year + '</title>');
+  d.write(`<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>مشروع مياه السوفعي ${year}</title>`);
 
-  document.querySelectorAll('link[rel="stylesheet"]').forEach((lnk) => {
-    d.write('<link rel="stylesheet" href="' + lnk.href + '">');
+  document.querySelectorAll('link[rel="stylesheet"]').forEach(link => {
+    d.write(`<link rel="stylesheet" href="${link.href}">`);
   });
 
-  d.write(
-    '<style>' +
-      '@page { size: A4 landscape; margin: 5mm; }' +
-      '*, *::before, *::after { -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; color-adjust: exact !important; box-sizing: border-box; }' +
-      'html, body { direction: rtl; font-family: "Tajawal", sans-serif; background: ' + pageBg + '; color: ' + pageColor + '; margin: 0; padding: 0; }' +
-      '.sheet { page-break-after: always; break-after: page; width: 100%; }' +
-      '.sheet:last-child { page-break-after: auto; break-after: auto; }' +
-      'h2 { text-align: center; margin: 0 0 6px; font-size: 18px; line-height: 1.2; color: ' + pageColor + '; }' +
-      'table { width: 100% !important; border-collapse: collapse !important; table-layout: auto; font-size: 12px; }' +
-      'th, td { border: 1px solid rgba(0,0,0,0.28) !important; padding: 4px 6px !important; line-height: 1.25; text-align: center !important; white-space: nowrap; position: static !important; }' +
-      'tr { break-inside: avoid; page-break-inside: avoid; }' +
-    '</style></head><body>'
-  );
+  d.write(`
+    <style>
+      @page { size: A4 portrait; margin: 3mm; }
+      * { box-sizing: border-box; -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
+      html, body {
+        direction: rtl;
+        font-family: 'Cairo', 'Tajawal', 'Noto Sans Arabic', Arial, sans-serif;
+        background: #fff;
+        margin: 0;
+        padding: 0;
+        font-variant-numeric: tabular-nums lining-nums;
+      }
+      .sheet {
+        width: 100%;
+        min-height: 291mm;
+        page-break-after: always;
+        break-after: page;
+        display: flex;
+        flex-direction: column;
+      }
+      .sheet:last-child {
+        page-break-after: auto;
+        break-after: auto;
+      }
+      h2 {
+        flex: 0 0 auto;
+        text-align: center;
+        margin: 0 0 2mm;
+        padding: 0;
+        font-size: 14.5pt;
+        font-weight: 900;
+        line-height: 1.2;
+        color: #000;
+      }
+      table {
+        width: 100% !important;
+        border-collapse: collapse !important;
+        table-layout: fixed !important;
+        direction: rtl;
+      }
+      thead { display: table-header-group; }
+      th, td {
+        border: 0.5mm solid #111 !important;
+        padding: 0.6mm 0.15mm !important;
+        text-align: center !important;
+        vertical-align: middle !important;
+        white-space: nowrap !important;
+        overflow: hidden !important;
+        font-size: 9.2pt !important;
+        font-weight: 900 !important;
+        line-height: 1.15 !important;
+        letter-spacing: -0.2px;
+        -webkit-font-smoothing: none;
+        text-shadow: none !important;
+      }
+      th {
+        font-size: 9.2pt !important;
+        font-weight: 900 !important;
+      }
+      thead tr:not(.row-0) th:first-child,
+      tbody tr:not(.row-0) td:first-child {
+        text-align: right !important;
+        padding-right: 1mm !important;
+        font-size: 9.4pt !important;
+        font-weight: 900 !important;
+        text-overflow: ellipsis !important;
+        letter-spacing: 0;
+      }
+      tbody tr {
+        height: var(--row-h, 13mm);
+        break-inside: avoid !important;
+        page-break-inside: avoid !important;
+      }
+      tfoot tr {
+        break-inside: avoid !important;
+        page-break-inside: avoid !important;
+        font-weight: 900 !important;
+        font-size: 9.5pt !important;
+      }
+      @media screen {
+        body { background: #ddd; }
+        .sheet { background: #fff; margin: 6mm auto; padding: 2mm; box-shadow: 0 1px 8px #999; }
+      }
+    </style>
+  </head><body>`);
 
   for (let p = 0; p < totalPages; p++) {
     const isFirst = p === 0;
     const isLast = p === totalPages - 1;
     const slice = allRows.slice(p * rowsPerPage, (p + 1) * rowsPerPage);
 
-    const rowsHtml = slice
-      .map((srcRow) => {
-        const rc = srcRow.cloneNode(true);
-        rc.querySelectorAll('button, input, select, .no-print').forEach((el) => el.remove());
-        copyStyles(srcRow, rc);
-        const sc = srcRow.querySelectorAll('th, td');
-        const dc = rc.querySelectorAll('th, td');
-        sc.forEach((cell, cIdx) => dc[cIdx] && copyStyles(cell, dc[cIdx]));
-        return rc.outerHTML;
-      })
-      .join('');
+    const availableMm = 284 - (isFirst ? 10 : 0) - (isLast && tfootHtml ? 13 : 0) - 15;
+    const computedRowMm = availableMm / Math.max(slice.length, 1);
+    const rowHeightMm = isLast && slice.length < rowsPerPage * 0.6
+      ? Math.min(14, Math.max(10, computedRowMm))
+      : Math.max(9.5, Math.min(14, computedRowMm));
 
-    d.write('<div class="sheet">');
-    if (isFirst) {
-      d.write('<h2>مشروع مياه السوفعي - ' + year + '</h2>');
-    }
-    d.write('<table>');
+    const rowsHtml = slice.map(srcRow => cleanClone(srcRow).outerHTML).join('');
+
+    d.write(`<section class="sheet" style="--row-h:${rowHeightMm.toFixed(2)}mm">`);
+    if (isFirst) d.write(`<h2>مشروع مياه السوفعي - ${year}</h2>`);
+    d.write(`<table>${colgroupHtml}`);
     d.write(theadHtml);
-    d.write('<tbody>' + rowsHtml + '</tbody>');
-    if (isLast && tfootHtml) {
-      d.write(tfootHtml);
-    }
-    d.write('</table>');
-    d.write('</div>');
+    d.write(`<tbody>${rowsHtml}</tbody>`);
+    if (isLast && tfootHtml) d.write(tfootHtml);
+    d.write('</table></section>');
   }
 
   d.write('</body></html>');
   d.close();
 
-  win.onload = () => {
-    setTimeout(() => {
+  const startPrint = () => setTimeout(() => {
+    try {
       win.focus();
       win.print();
-    }, 300);
-  };
-};
+    } catch (error) {
+      console.error('تعذر بدء الطباعة:', error);
+      alert('تعذر فتح الطباعة. حاول مرة أخرى.');
+    }
+  }, 700);
 
+  if (d.fonts && d.fonts.ready) {
+    d.fonts.ready.then(startPrint).catch(startPrint);
+  } else {
+    win.onload = startPrint;
+    setTimeout(startPrint, 1200);
+  }
+};
 
 const syncRetriesRef = useRef(0);
 const pendingRef = useRef(pendingChanges);
