@@ -6870,26 +6870,50 @@ const exportTableToPDF = () => {
     }
   };
 
-  const removeMeterColumn = (row) => {
+  // متغير لعدّ الأسماء تلقائياً عبر جميع الصفحات
+  let serialNumber = 1;
+
+  const processRowColumns = (row, sectionType) => {
     const cells = Array.from(row.children).filter(el => el.matches('th, td'));
     if (!cells.length) return;
 
-    // صف اسم القرية المدمج بعد حذف عمود العداد
+    // صف اسم القرية المدمج بعد حذف عمود العداد وإضافة عمود الترقيم (14 عمود)
     if (cells.length === 1 && cells[0].hasAttribute('colspan')) {
-      cells[0].setAttribute('colspan', '13');
+      cells[0].setAttribute('colspan', '14');
       return;
     }
 
-    // حذف عمود العداد (data-col="0" أو أول عمود)
+    // 1. حذف عمود العداد (data-col="0" أو أول عمود)
     const meterCell = row.querySelector('th[data-col="0"], td[data-col="0"]');
     if (meterCell) {
       meterCell.remove();
     } else {
       cells[0].remove();
     }
+
+    // 2. إضافة عمود الترقيم قبل الاسم
+    const serialCell = document.createElement(sectionType === 'thead' ? 'th' : 'td');
+    serialCell.style.textAlign = 'center';
+
+    if (sectionType === 'thead') {
+      serialCell.textContent = 'م';
+    } else if (sectionType === 'tbody') {
+      // التحقق من أن الصف ليس صف إجمالي داخل tbody (احتياطياً)
+      const firstText = (row.textContent || '').trim();
+      if (firstText.includes('الإجمالي') || firstText.includes('الاجمالي')) {
+        serialCell.textContent = '';
+      } else {
+        serialCell.textContent = serialNumber++;
+      }
+    } else {
+      // صف الإجمالي (tfoot) بدون رقم
+      serialCell.textContent = '';
+    }
+
+    row.insertBefore(serialCell, row.firstChild);
   };
 
-  const cleanClone = (src) => {
+  const cleanClone = (src, sectionType = 'tbody') => {
     const clone = src.cloneNode(true);
     clone.querySelectorAll('button, input, select, textarea, .no-print').forEach(el => el.remove());
 
@@ -6901,22 +6925,24 @@ const exportTableToPDF = () => {
 
     if (clone.tagName === 'TR') {
       copyStyles(src, clone);
-      removeMeterColumn(clone);
+      processRowColumns(clone, sectionType);
     } else {
       const srcRows = Array.from(src.querySelectorAll('tr'));
       const dstRows = Array.from(clone.querySelectorAll('tr'));
       srcRows.forEach((r, i) => {
         if (dstRows[i]) copyStyles(r, dstRows[i]);
       });
-      clone.querySelectorAll('tr').forEach(removeMeterColumn);
+      clone.querySelectorAll('tr').forEach(r => processRowColumns(r, sectionType));
     }
 
     return clone;
   };
 
+  // تم إضافة عمود الترقيم بعرض 3.5% وتقليص عمود الاسم إلى 19.5%
   const colgroupHtml = `
     <colgroup>
-      <col style="width: 23%;">
+      <col style="width: 3.5%;">
+      <col style="width: 19.5%;">
       <col style="width: 6.4%;">
       <col style="width: 6.4%;">
       <col style="width: 6.2%;">
@@ -6933,13 +6959,13 @@ const exportTableToPDF = () => {
   `;
 
   const srcThead = tableEl.querySelector('thead');
-  const theadHtml = srcThead ? cleanClone(srcThead).outerHTML : '';
+  const theadHtml = srcThead ? cleanClone(srcThead, 'thead').outerHTML : '';
   const srcTbody = tableEl.querySelector('tbody');
   const allRows = srcTbody
     ? Array.from(srcTbody.querySelectorAll('tr'))
     : Array.from(tableEl.querySelectorAll('tr')).filter(tr => !tr.closest('thead') && !tr.closest('tfoot'));
   const srcTfoot = tableEl.querySelector('tfoot');
-  const tfootHtml = srcTfoot ? cleanClone(srcTfoot).outerHTML : '';
+  const tfootHtml = srcTfoot ? cleanClone(srcTfoot, 'tfoot').outerHTML : '';
 
   const totalPages = Math.max(1, Math.ceil(allRows.length / rowsPerPage));
 
@@ -7010,8 +7036,16 @@ const exportTableToPDF = () => {
         font-size: 9.2pt !important;
         font-weight: 900 !important;
       }
+      /* عمود الترقيم (الأول) */
       thead tr:not(.row-0) th:first-child,
       tbody tr:not(.row-0) td:first-child {
+        text-align: center !important;
+        font-size: 8.5pt !important;
+        padding: 0.1mm !important;
+      }
+      /* عمود الاسم (أصبح العمود الثاني) */
+      thead tr:not(.row-0) th:nth-child(2),
+      tbody tr:not(.row-0) td:nth-child(2) {
         text-align: right !important;
         padding-right: 1mm !important;
         font-size: 9.4pt !important;
@@ -7046,7 +7080,7 @@ const exportTableToPDF = () => {
     const computedRowMm = availableMm / Math.max(slice.length, 1);
     const rowHeightMm = Math.max(5.5, Math.min(8.5, computedRowMm));
 
-    const rowsHtml = slice.map(srcRow => cleanClone(srcRow).outerHTML).join('');
+    const rowsHtml = slice.map(srcRow => cleanClone(srcRow, 'tbody').outerHTML).join('');
 
     d.write(`<section class="sheet" style="--row-h:${rowHeightMm.toFixed(2)}mm">`);
     if (isFirst) d.write(`<h2>مشروع مياه السوفعي - ${year}</h2>`);
@@ -7077,7 +7111,6 @@ const exportTableToPDF = () => {
     setTimeout(startPrint, 1200);
   }
 };
-
 
 const syncRetriesRef = useRef(0);
 const pendingRef = useRef(pendingChanges);
@@ -11474,7 +11507,7 @@ useEffect(() => {
                 alert(
                     `✅ تم مسح البيانات بنجاح!\n\n` +
                     `📊 تم مسح: ${removedCount} عنصر\n` +
-                    `🔒 محمي: ${PROTECTED_KEYS.length} عنصر\n\n` +
+                    `?? محمي: ${PROTECTED_KEYS.length} عنصر\n\n` +
                     `سيتم إعادة تحميل الصفحة...`
                 );
 
