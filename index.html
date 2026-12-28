@@ -6849,7 +6849,7 @@ const exportTableToPDF = () => {
   }
 
   const year = window.CURRENT_YEAR || '2026';
-  const rowsPerPage = 18; // ارتفاع أكبر ووضوح أعلى للأرقام (عدّلها إلى 20 حسب الحاجة)
+  const rowsPerPage = 30; // صفوف أكثر في الورقة بعد تصغير ارتفاع الصفوف
 
   const isTransparent = (val) =>
     !val || val === 'rgba(0, 0, 0, 0)' || val === 'transparent';
@@ -6978,11 +6978,11 @@ const exportTableToPDF = () => {
       h2 {
         flex: 0 0 auto;
         text-align: center;
-        margin: 0 0 2mm;
+        margin: 0 0 1.5mm;
         padding: 0;
         font-size: 14.5pt;
         font-weight: 900;
-        line-height: 1.2;
+        line-height: 1.15;
         color: #000;
       }
       table {
@@ -6994,14 +6994,14 @@ const exportTableToPDF = () => {
       thead { display: table-header-group; }
       th, td {
         border: 0.5mm solid #111 !important;
-        padding: 0.6mm 0.15mm !important;
+        padding: 0.2mm 0.15mm !important;
         text-align: center !important;
         vertical-align: middle !important;
         white-space: nowrap !important;
         overflow: hidden !important;
         font-size: 9.2pt !important;
         font-weight: 900 !important;
-        line-height: 1.15 !important;
+        line-height: 1.05 !important;
         letter-spacing: -0.2px;
         -webkit-font-smoothing: none;
         text-shadow: none !important;
@@ -7020,7 +7020,7 @@ const exportTableToPDF = () => {
         letter-spacing: 0;
       }
       tbody tr {
-        height: var(--row-h, 13mm);
+        height: var(--row-h, 7.2mm);
         break-inside: avoid !important;
         page-break-inside: avoid !important;
       }
@@ -7042,11 +7042,9 @@ const exportTableToPDF = () => {
     const isLast = p === totalPages - 1;
     const slice = allRows.slice(p * rowsPerPage, (p + 1) * rowsPerPage);
 
-    const availableMm = 284 - (isFirst ? 10 : 0) - (isLast && tfootHtml ? 13 : 0) - 15;
+    const availableMm = 286 - (isFirst ? 8 : 0) - (isLast && tfootHtml ? 9 : 0) - 10;
     const computedRowMm = availableMm / Math.max(slice.length, 1);
-    const rowHeightMm = isLast && slice.length < rowsPerPage * 0.6
-      ? Math.min(14, Math.max(10, computedRowMm))
-      : Math.max(9.5, Math.min(14, computedRowMm));
+    const rowHeightMm = Math.max(5.5, Math.min(8.5, computedRowMm));
 
     const rowsHtml = slice.map(srcRow => cleanClone(srcRow).outerHTML).join('');
 
@@ -7079,6 +7077,7 @@ const exportTableToPDF = () => {
     setTimeout(startPrint, 1200);
   }
 };
+
 
 const syncRetriesRef = useRef(0);
 const pendingRef = useRef(pendingChanges);
