@@ -7112,6 +7112,195 @@ const exportTableToPDF = () => {
   }
 };
 
+const exportReportToPDF = () => {
+  const tableEl = document.querySelector('.report-modal .report-table');
+  if (!tableEl) {
+    alert('⚠️ لا يوجد جدول تقرير معروض حالياً للتصدير');
+    return;
+  }
+
+  const win = window.open('', '_blank');
+  if (!win) {
+    alert('⚠️ اسمح بالنوافذ المنبثقة في المتصفح ثم جرّب مرة أخرى');
+    return;
+  }
+
+  const year = window.CURRENT_YEAR || '2026';
+  const rowsPerPage = 30;
+
+  const isTransparent = (val) =>
+    !val || val === 'rgba(0, 0, 0, 0)' || val === 'transparent';
+
+  const copyStyles = (src, dst) => {
+    const cs = window.getComputedStyle(src);
+    if (!isTransparent(cs.backgroundColor)) {
+      dst.style.setProperty('background-color', cs.backgroundColor, 'important');
+    }
+    if (cs.color) {
+      dst.style.setProperty('color', cs.color, 'important');
+    }
+    if (cs.borderColor) {
+      dst.style.borderColor = cs.borderColor;
+    }
+    if (cs.textAlign) {
+      dst.style.textAlign = cs.textAlign;
+    }
+  };
+
+  const cleanClone = (src) => {
+    const clone = src.cloneNode(true);
+    clone.querySelectorAll('button, input, select, textarea, .no-print').forEach(el => el.remove());
+
+    const srcCells = Array.from(src.querySelectorAll('th, td'));
+    const dstCells = Array.from(clone.querySelectorAll('th, td'));
+    srcCells.forEach((cell, i) => {
+      if (dstCells[i]) copyStyles(cell, dstCells[i]);
+    });
+
+    if (clone.tagName === 'TR') {
+      copyStyles(src, clone);
+    } else {
+      const srcRows = Array.from(src.querySelectorAll('tr'));
+      const dstRows = Array.from(clone.querySelectorAll('tr'));
+      srcRows.forEach((r, i) => {
+        if (dstRows[i]) copyStyles(r, dstRows[i]);
+      });
+    }
+
+    return clone;
+  };
+
+  const srcThead = tableEl.querySelector('thead');
+  const theadHtml = srcThead ? cleanClone(srcThead).outerHTML : '';
+
+  const srcTbody = tableEl.querySelector('tbody');
+  const allRows = srcTbody
+    ? Array.from(srcTbody.querySelectorAll('tr'))
+    : Array.from(tableEl.querySelectorAll('tr')).filter(tr => !tr.closest('thead') && !tr.closest('tfoot'));
+
+  const lastRowIsTotal = allRows.length > 1 && allRows[allRows.length - 1].classList.contains('report-total-row');
+  const totalRowHtml = lastRowIsTotal ? cleanClone(allRows.pop()).outerHTML : '';
+
+  const totalPages = Math.max(1, Math.ceil(allRows.length / rowsPerPage));
+
+  const d = win.document;
+  d.open();
+  d.write(`<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>تقرير القرى - ${reportMonth || ''} - ${year}</title>`);
+
+  document.querySelectorAll('link[rel="stylesheet"]').forEach(link => {
+    d.write(`<link rel="stylesheet" href="${link.href}">`);
+  });
+
+  d.write(`
+    <style>
+      @page { size: A4 portrait; margin: 3mm; }
+      * { box-sizing: border-box; -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
+      html, body {
+        direction: rtl;
+        font-family: 'Cairo', 'Tajawal', 'Noto Sans Arabic', Arial, sans-serif;
+        background: #fff;
+        margin: 0;
+        padding: 0;
+        font-variant-numeric: tabular-nums lining-nums;
+      }
+      .sheet {
+        width: 100%;
+        min-height: 291mm;
+        page-break-after: always;
+        break-after: page;
+        display: flex;
+        flex-direction: column;
+      }
+      .sheet:last-child {
+        page-break-after: auto;
+        break-after: auto;
+      }
+      h2 {
+        flex: 0 0 auto;
+        text-align: center;
+        margin: 0 0 1.5mm;
+        padding: 0;
+        font-size: 14.5pt;
+        font-weight: 900;
+        line-height: 1.15;
+        color: #000;
+      }
+      table {
+        width: 100% !important;
+        border-collapse: collapse !important;
+        direction: rtl;
+      }
+      thead { display: table-header-group; }
+      th, td {
+        border: 0.5mm solid #111 !important;
+        padding: 0.4mm 0.3mm !important;
+        text-align: center !important;
+        vertical-align: middle !important;
+        white-space: nowrap !important;
+        overflow: hidden !important;
+        font-size: 9.2pt !important;
+        font-weight: 900 !important;
+        line-height: 1.1 !important;
+        text-shadow: none !important;
+      }
+      tbody tr {
+        height: var(--row-h, 7.2mm);
+        break-inside: avoid !important;
+        page-break-inside: avoid !important;
+      }
+      .report-total-row td {
+        background: #ffb703 !important;
+        color: #1a1a2e !important;
+        font-weight: 900 !important;
+      }
+      @media screen {
+        body { background: #ddd; }
+        .sheet { background: #fff; margin: 6mm auto; padding: 2mm; box-shadow: 0 1px 8px #999; }
+      }
+    </style>
+  </head><body>`);
+
+  for (let p = 0; p < totalPages; p++) {
+    const isFirst = p === 0;
+    const isLast = p === totalPages - 1;
+    const slice = allRows.slice(p * rowsPerPage, (p + 1) * rowsPerPage);
+
+    const availableMm = 286 - (isFirst ? 8 : 0) - (isLast && totalRowHtml ? 9 : 0) - 10;
+    const computedRowMm = availableMm / Math.max(slice.length, 1);
+    const rowHeightMm = Math.max(5.5, Math.min(8.5, computedRowMm));
+
+    const rowsHtml = slice.map(srcRow => cleanClone(srcRow).outerHTML).join('');
+
+    d.write(`<section class="sheet" style="--row-h:${rowHeightMm.toFixed(2)}mm">`);
+    if (isFirst) d.write(`<h2>مشروع مياه السوفعي - تقرير القرى (${reportMonth || ''}) - ${year}</h2>`);
+    d.write(`<table>`);
+    d.write(theadHtml);
+    d.write(`<tbody>${rowsHtml}${isLast ? totalRowHtml : ''}</tbody>`);
+    d.write('</table></section>');
+  }
+
+  d.write('</body></html>');
+  d.close();
+
+  const startPrint = () => setTimeout(() => {
+    try {
+      win.focus();
+      win.print();
+    } catch (error) {
+      console.error('تعذر بدء الطباعة:', error);
+      alert('تعذر فتح الطباعة. حاول مرة أخرى.');
+    }
+  }, 700);
+
+  if (d.fonts && d.fonts.ready) {
+    d.fonts.ready.then(startPrint).catch(startPrint);
+  } else {
+    win.onload = startPrint;
+    setTimeout(startPrint, 1200);
+  }
+};
+
+
 const syncRetriesRef = useRef(0);
 const pendingRef = useRef(pendingChanges);
 const pendingChangesRef = useRef(pendingChanges);
@@ -10618,7 +10807,7 @@ useEffect(() => {
                         {reportVisible && (
                             <div className="report-modal" onClick={(e) => { if (e.target === e.currentTarget) closeReport(); }}>
                                 <div className="report-modal-content">
-                                    <div className="report-modal-header">
+                                                                   <div className="report-modal-header">
                                         <h2>
                                             <span>📊</span>
                                             تقرير القرى الشامل
@@ -10630,9 +10819,19 @@ useEffect(() => {
                                                 <span className="cached-indicator" style={{ marginRight: '10px' }}>📦 مخزنة</span>
                                             )}
                                         </h2>
-                                        <button className="close-report-modal" onClick={closeReport}>
-                                            <span>✕</span>
-                                        </button>
+                                        <div style={{ display: 'flex', gap: '8px', alignItems: 'center' }}>
+                                            <button
+                                                type="button"
+                                                onClick={exportReportToPDF}
+                                                className="refresh-btn"
+                                                title="تصدير الجدول إلى PDF"
+                                            >
+                                                <span>📄</span> تصدير
+                                            </button>
+                                            <button className="close-report-modal" onClick={closeReport}>
+                                                <span>✕</span>
+                                            </button>
+                                        </div>
                                     </div>
 
                                     <div className="report-modal-body">
@@ -10658,7 +10857,7 @@ useEffect(() => {
                                                             loadReportData('الإجمالي الكلي');
                                                         }}
                                                     >
-                                                        ?? الإجمالي الكلي
+                                                        📊 الإجمالي الكلي
                                                     </button>
                                                 )}
                                             </div>
@@ -10680,7 +10879,7 @@ useEffect(() => {
                                         </div>
 
                                         {renderReport()}
-                                    </div>
+                </div>
                                 </div>
                             </div>
                         )}
@@ -10688,7 +10887,6 @@ useEffect(() => {
                 </>
             );
         };
-
         // ============================================================
         //  تقديم التطبيق
         // ============================================================
@@ -11507,7 +11705,7 @@ useEffect(() => {
                 alert(
                     `✅ تم مسح البيانات بنجاح!\n\n` +
                     `📊 تم مسح: ${removedCount} عنصر\n` +
-                    `?? محمي: ${PROTECTED_KEYS.length} عنصر\n\n` +
+                    `🔒 محمي: ${PROTECTED_KEYS.length} عنصر\n\n` +
                     `سيتم إعادة تحميل الصفحة...`
                 );
 
