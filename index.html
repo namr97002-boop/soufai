@@ -4423,9 +4423,18 @@ input, select, textarea {
 
     <!-- ===== نقطة ربط React ===== -->
     <div id="root"></div>
-
-    <!-- ===== كود React ===== -->
-    <script type="text/babel">
+<script>
+(() => {
+  const nowYear = String(new Date().getFullYear());
+  if (localStorage.getItem('soufai_auto_year') !== nowYear) {
+    localStorage.setItem('soufai_auto_year', nowYear);
+    localStorage.setItem('soufai_year', nowYear);
+  }
+  window.CURRENT_YEAR = localStorage.getItem('soufai_year') || nowYear;
+})();
+</script>
+<!-- ===== كود React ===== -->
+<script type="text/babel">
     
     // ============================================================
 //  🎤 دالة الترحيب الصوتي المخصص حسب الدور
