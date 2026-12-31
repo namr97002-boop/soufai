@@ -4468,7 +4468,7 @@ html[data-year="2027"] .control-bar::before {
 /* ===== 2. حاوية الجدول (تمرير سليم + إطار أنيق) ===== */
 html[data-year="2027"] .table-container {
     border-radius: 18px !important;
-    overflow: auto !important; /* ضروري لعمل التمرير الأفقي والعمودي */
+    overflow: auto !important;
     border: 1px solid rgba(229, 189, 98, 0.20) !important;
     background: rgba(11, 19, 34, 0.85) !important;
     box-shadow:
@@ -4526,7 +4526,7 @@ html[data-year="2027"] .table-container tbody td {
     border-bottom: 1px solid rgba(148, 163, 184, 0.10) !important;
 }
 
-/* عمود الرقم والاسم (خلفية ثابتة غير شفافة) */
+/* عمود العداد والاسم (خلفية ثابتة غير شفافة) */
 html[data-year="2027"] .table-container tbody tr td:nth-child(1),
 html[data-year="2027"] .table-container tbody tr td:nth-child(2) {
     background-color: #102033 !important;
@@ -4554,8 +4554,9 @@ html[data-year="2027"] .table-container tbody tr td:nth-child(8) {
     border-inline-start: 1px solid rgba(56, 189, 248, 0.25) !important;
 }
 
-/* عمود الإجمالي الذهبي (الجوهرة) */
-html[data-year="2027"] .table-container tbody tr td:nth-child(14),
+/* عمود المتبقي (العمود 12 في JS = nth-child(13) في CSS) */
+html[data-year="2027"] .table-container tbody tr td:nth-child(13),
+html[data-year="2027"] .table-container tbody tr td.remaining-column,
 html[data-year="2027"] .table-container tbody tr td.total-column {
     background-color: #1b222e !important;
     background-image: linear-gradient(180deg, rgba(229, 189, 98, 0.22), rgba(212, 175, 55, 0.09)) !important;
@@ -4566,11 +4567,71 @@ html[data-year="2027"] .table-container tbody tr td.total-column {
     text-shadow: 0 0 12px rgba(229, 189, 98, 0.35) !important;
 }
 
+/* عمود التاريخ (العمود 13 في JS = nth-child(14) في CSS) */
+html[data-year="2027"] .table-container tbody tr td:nth-child(14) {
+    background-color: rgba(15, 23, 42, 0.65) !important;
+    background-image: none !important;
+    color: #cbd5e1 !important;
+    font-size: 13px !important;
+    font-weight: 600 !important;
+    text-shadow: none !important;
+    border-inline-start: 1px solid rgba(148, 163, 184, 0.16) !important;
+}
+
 /* صف الإجمالي */
 html[data-year="2027"] .table-container tbody tr.summary-row,
 html[data-year="2027"] .table-container tbody tr:has(td:first-child:is(:empty)) {
     border-top: 2px solid rgba(229, 189, 98, 0.38) !important;
     background-color: rgba(229, 189, 98, 0.09) !important;
+}
+
+/* ===== 5B. تمييز الصف الكامل لمن متبقيه 5000 فأكثر ===== */
+html[data-year="2027"] .table-container tbody tr[data-high-balance="true"],
+html[data-year="2027"] .table-container tbody tr.high-balance-row {
+    background-color: rgba(245, 158, 11, 0.16) !important;
+    box-shadow: inset 4px 0 0 #f59e0b !important;
+}
+
+html[data-year="2027"] .table-container tbody tr[data-high-balance="true"] td,
+html[data-year="2027"] .table-container tbody tr.high-balance-row td {
+    background-color: rgba(120, 53, 15, 0.34) !important;
+    color: #fef3c7 !important;
+    border-bottom-color: rgba(245, 158, 11, 0.32) !important;
+}
+
+html[data-year="2027"] .table-container tbody tr[data-high-balance="true"] td:nth-child(1),
+html[data-year="2027"] .table-container tbody tr[data-high-balance="true"] td:nth-child(2),
+html[data-year="2027"] .table-container tbody tr.high-balance-row td:nth-child(1),
+html[data-year="2027"] .table-container tbody tr.high-balance-row td:nth-child(2) {
+    background-color: #3b2209 !important;
+    color: #fde68a !important;
+}
+
+html[data-year="2027"] .table-container tbody tr[data-high-balance="true"] td:nth-child(8),
+html[data-year="2027"] .table-container tbody tr.high-balance-row td:nth-child(8) {
+    background-color: #452608 !important;
+    color: #ffedd5 !important;
+}
+
+html[data-year="2027"] .table-container tbody tr[data-high-balance="true"] td:nth-child(13),
+html[data-year="2027"] .table-container tbody tr.high-balance-row td:nth-child(13) {
+    background-color: #5c2d06 !important;
+    background-image: linear-gradient(180deg, rgba(245, 158, 11, 0.38), rgba(180, 83, 9, 0.28)) !important;
+    color: #fffbeb !important;
+    font-weight: 900 !important;
+}
+
+html[data-year="2027"] .table-container tbody tr[data-high-balance="true"] td:nth-child(14),
+html[data-year="2027"] .table-container tbody tr.high-balance-row td:nth-child(14) {
+    background-color: rgba(41, 24, 9, 0.85) !important;
+    background-image: none !important;
+    color: #e2e8f0 !important;
+    font-weight: 600 !important;
+}
+
+html[data-year="2027"] .table-container tbody tr[data-high-balance="true"]:hover td,
+html[data-year="2027"] .table-container tbody tr.high-balance-row:hover td {
+    background-color: rgba(146, 64, 14, 0.48) !important;
 }
 
 /* ===== 6. شاشة الدخول (البوابة الفاخرة) ===== */
@@ -4670,9 +4731,173 @@ html[data-year="2027"] ::selection {
     html[data-year="2027"] .table-container td {
         border-bottom: 1px solid #cbd5e1 !important;
     }
+
+    html[data-year="2027"] .table-container tbody tr[data-high-balance="true"],
+    html[data-year="2027"] .table-container tbody tr[data-high-balance="true"] td {
+        background: #fffbeb !important;
+        color: #000000 !important;
+        box-shadow: none !important;
+    }
 }
 
 /* ===== END — SOUFAI 2027 FINAL MASTERPIECE ===== */
+/* =====================================================
+   💎 SOUFAI 2027 — PREMIUM CHAMPAGNE FRAME EDITION
+   إطار شامبانيا ذهبي موحد — 2027 فقط
+   ===================================================== */
+
+html[data-year="2027"] {
+
+    --soufai-gold: #D6BB83;
+    --soufai-gold-light: #F2DDA8;
+    --soufai-gold-soft: rgba(214,187,131,0.65);
+}
+
+/* =========================================
+   1. الإطارات الخارجية الرئيسية
+   ========================================= */
+
+html[data-year="2027"] .app-container,
+html[data-year="2027"] .main-container,
+html[data-year="2027"] .control-bar,
+html[data-year="2027"] .table-container,
+html[data-year="2027"] .card-inner {
+
+    border: 1.5px solid var(--soufai-gold) !important;
+
+    box-shadow:
+        0 0 0 1px rgba(214,187,131,0.10),
+        0 15px 35px rgba(0,0,0,0.35) !important;
+}
+
+/* =========================================
+   2. إطار الجدول الداخلي
+   ========================================= */
+
+html[data-year="2027"] .table-container thead th,
+html[data-year="2027"] .table-container thead td {
+
+    border-bottom: 2px solid var(--soufai-gold) !important;
+}
+
+/* =========================================
+   3. إطار عمود الإجمالي
+   ========================================= */
+
+html[data-year="2027"] .table-container tbody tr td:nth-child(14),
+html[data-year="2027"] .table-container tbody tr td.total-column {
+
+    border-inline-start: 2px solid var(--soufai-gold) !important;
+}
+
+/* =========================================
+   4. جميع الأزرار — إطار ذهبي واضح
+   ========================================= */
+
+html[data-year="2027"] button,
+html[data-year="2027"] .btn,
+html[data-year="2027"] input[type="button"],
+html[data-year="2027"] input[type="submit"] {
+
+    border: 1.5px solid var(--soufai-gold) !important;
+
+    box-shadow:
+        inset 0 0 0 1px rgba(214,187,131,0.08) !important;
+
+    transition:
+        border-color 0.25s ease,
+        box-shadow 0.25s ease !important;
+}
+
+/* =========================================
+   5. تأثير الإضاءة عند المرور على الأزرار
+   ========================================= */
+
+html[data-year="2027"] button:hover,
+html[data-year="2027"] .btn:hover,
+html[data-year="2027"] input[type="button"]:hover,
+html[data-year="2027"] input[type="submit"]:hover {
+
+    border-color: var(--soufai-gold-light) !important;
+
+    box-shadow:
+        0 0 12px rgba(214,187,131,0.25),
+        inset 0 0 5px rgba(214,187,131,0.08) !important;
+}
+
+/* =========================================
+   6. إطار البحث
+   ========================================= */
+
+html[data-year="2027"] input[type="search"],
+html[data-year="2027"] input[type="text"],
+html[data-year="2027"] .search-box {
+
+    border-color: var(--soufai-gold-soft) !important;
+}
+
+html[data-year="2027"] button[title*="مزامنة يدوية"] {
+    border-color: rgba(254, 205, 211, 0.85) !important;
+    background: linear-gradient(135deg, #fb7185, #f59e0b) !important;
+    color: #18181b !important;
+    box-shadow: 0 6px 28px rgba(251, 113, 133, 0.35) !important;
+}
+
+html[data-year="2027"] button[title*="مزامنة يدوية"]:hover {
+    box-shadow: 0 10px 42px rgba(245, 158, 11, 0.55) !important;
+}
+/* باقي السنوات تبقى على ألوانها الأصلية */
+html[data-year="2027"] .login-wrapper {
+    --gold: #67e8f9;
+    --gold-light: #bae6fd;
+    --gold-dark: #0284c7;
+    --accent-2027: #38bdf8;
+    --accent-2027-glow: rgba(56, 189, 248, 0.35);
+}
+
+/* العناوين والحدود والظلال الذهبية السابقة داخل شاشة الدخول */
+html[data-year="2027"] .login-card,
+html[data-year="2027"] .card-inner,
+html[data-year="2027"] .login-title,
+html[data-year="2027"] .designer-name,
+html[data-year="2027"] .time-display {
+    border-color: rgba(103, 232, 249, 0.45) !important;
+    box-shadow: 0 0 28px rgba(56, 189, 248, 0.18) !important;
+}
+
+html[data-year="2027"] .login-title,
+html[data-year="2027"] .designer-name {
+    color: #7dd3fc !important;
+    text-shadow: 0 0 18px rgba(56, 189, 248, 0.35) !important;
+}
+
+/* حقل الإدخال عند التركيز */
+html[data-year="2027"] .login-input:focus {
+    border-color: #38bdf8 !important;
+    box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.22), 0 0 20px rgba(103, 232, 249, 0.25) !important;
+}
+
+/* زر تأكيد الهوية */
+html[data-year="2027"] .btn-enter {
+    background: linear-gradient(135deg, #38bdf8, #0284c7) !important;
+    border-color: rgba(186, 230, 253, 0.65) !important;
+    color: #041522 !important;
+    box-shadow: 0 6px 26px rgba(2, 132, 199, 0.42) !important;
+}
+
+html[data-year="2027"] .btn-enter:hover {
+    background: linear-gradient(135deg, #67e8f9, #0ea5e9) !important;
+    box-shadow: 0 10px 34px rgba(56, 189, 248, 0.58) !important;
+}
+
+/* أي عنصر داخلي يعتمد على تدرج ذهبي/أصفر (أيقونات، خطوط فاصلة، شارات) */
+html[data-year="2027"] .login-wrapper [style*="ffd700"],
+html[data-year="2027"] .login-wrapper [style*="ffb703"],
+html[data-year="2027"] .login-wrapper [style*="fb8500"],
+html[data-year="2027"] .login-wrapper [style*="d4af37"] {
+    color: #7dd3fc !important;
+    border-color: rgba(103, 232, 249, 0.5) !important;
+}
 
 </style>
 </head>
@@ -9605,7 +9830,7 @@ useEffect(() => {
                 color: '#4cc9f0', 
                 fontWeight: 'bold'
             }}>
-                👋 مرحباً بك الأستاذ {user ? user.name : ''} {user ? user.role : ''}
+                ?? مرحباً بك الأستاذ {user ? user.name : ''} {user ? user.role : ''}
             </span>
         </div>
 
@@ -10291,8 +10516,7 @@ useEffect(() => {
                     display: 'inline-block'
                 }}></span>
                 {navigator.onLine ? '🟢 متصل' : '🔴 غير متصل'}
-            </span>
-            
+            </span>        
             <span style={{ 
                 display: 'flex', 
                 alignItems: 'center', 
@@ -13684,157 +13908,215 @@ const sendSingleSmsAll = useCallback((subscriber) => {
 <script>
 (function() {
     'use strict';
-    
-    // ============================================================
-    //  🎯 تلوين العمود 13 (المتبقي) - النسخة المحسّنة
-    //  ✅ يعمل مع 2026 و 2027
-    //  ✅ يعمل عند تبديل السنة
-    //  ✅ يعمل عند تبديل القرية
-    // ============================================================
-    
+
+    const KEY_YEAR = 'soufai_year';
+    const KEY_MODE = 'soufai_year_mode'; // 'auto' | 'manual'
+    const KEY_SYS  = 'soufai_last_system_year';
+
     let isProcessing = false;
-    
+    let lastYear = '';
+
+    // درجات ذهبية وأزرق خفيف متناسقة
+    const GOLD_MAIN   = '#d4af37'; // ذهبي كلاسيكي جميل للإطار العلوي والسفلي
+    const GOLD_LIGHT  = '#f3d06b'; // ذهبي فاتح للأرقام
+    const GOLD_SHADOW = 'rgba(212, 175, 55, 0.35)';
+    const BLUE_SOFT   = '#38bdf8'; // أزرق خفيف للحدود الجانبية
+
+    function getCurrentYear() {
+        const fromAttr = document.documentElement.getAttribute('data-year');
+        const fromWin  = window.CURRENT_YEAR;
+        const fromLS   = localStorage.getItem(KEY_YEAR);
+        const sysYear  = String(new Date().getFullYear());
+        return String(fromAttr || fromWin || fromLS || sysYear).trim();
+    }
+
+    function applyYear(year, mode) {
+        const y = String(year).trim();
+        window.CURRENT_YEAR = y;
+        localStorage.setItem(KEY_YEAR, y);
+        if (mode) localStorage.setItem(KEY_MODE, mode);
+        document.documentElement.setAttribute('data-year', y);
+        colorRemainingColumn();
+    }
+
+    window.setYearManual = function(year) {
+        applyYear(year, 'manual');
+    };
+
+    window.setYearAuto = function() {
+        const sysYear = String(new Date().getFullYear());
+        localStorage.setItem(KEY_SYS, sysYear);
+        applyYear(sysYear, 'auto');
+    };
+
+    function setProp(el, prop, val) {
+        el.style.setProperty(prop, val, 'important');
+    }
+
+    function clearRowHighlight(row) {
+        row.classList.remove('debt-row', 'debt-row-2027');
+        row.style.removeProperty('background');
+        row.style.removeProperty('border-collapse');
+        row.style.removeProperty('box-shadow');
+        row.querySelectorAll('td').forEach(td => {
+            td.style.removeProperty('background');
+            td.style.removeProperty('color');
+            td.style.removeProperty('border');
+            td.style.removeProperty('border-top');
+            td.style.removeProperty('border-bottom');
+            td.style.removeProperty('border-left');
+            td.style.removeProperty('border-right');
+            td.style.removeProperty('border-image');
+            td.style.removeProperty('border-radius');
+            td.style.removeProperty('animation');
+            td.style.removeProperty('box-shadow');
+            td.style.removeProperty('font-weight');
+            td.style.removeProperty('text-shadow');
+            td.querySelectorAll('span, a, strong, b, div').forEach(el => {
+                el.style.removeProperty('color');
+            });
+        });
+    }
+
     function colorRemainingColumn() {
         if (isProcessing) return;
         isProcessing = true;
-        
+
         try {
             const table = document.querySelector('#tableWrapper table');
             if (!table) {
                 isProcessing = false;
                 return;
             }
-            
+
+            const activeYear = getCurrentYear();
+            document.documentElement.setAttribute('data-year', activeYear);
+            const is2027 = activeYear === '2027';
+
             const rows = table.querySelectorAll('tbody tr');
             const totalRows = rows.length;
-            
+
             rows.forEach((row, index) => {
-                // تخطي الصفوف الخاصة والصف الأخير
-                if (row.classList.contains('row-0') || 
-                    row.classList.contains('row-1') || 
+                if (row.classList.contains('row-0') ||
+                    row.classList.contains('row-1') ||
                     row.classList.contains('total-row') ||
                     index === totalRows - 1) {
                     return;
                 }
-                
+
                 const cells = row.querySelectorAll('td');
                 if (cells.length < 13) return;
-                
+
                 const remainingCell = cells[12];
-                const remaining = parseFloat(
-    remainingCell.textContent.trim().replace(/,/g, '').replace(/[٠-٩]/g, function(d) {
-        return String.fromCharCode(d.charCodeAt(0) - 1584);
-    })
-) || 0;
-                
-                // إزالة الكلاسات القديمة
-                remainingCell.classList.remove('low-debt', 'high-debt', 'zero-debt');
-                
-                // إضافة الكلاس المناسب
-                if (remaining >= 5000) {
-                    remainingCell.classList.add('high-debt');
-                    remainingCell.style.background = 'linear-gradient(135deg, #ff1744, #d50000)';
-                    remainingCell.style.color = '#ffffff';
-                    remainingCell.style.fontWeight = '900';
-                    remainingCell.style.borderLeft = '3px solid #ff1744';
-                    remainingCell.style.borderRight = '3px solid #ff1744';
-                    remainingCell.style.animation = 'debtPulse 1.5s ease-in-out infinite';
-                    remainingCell.style.borderRadius = '8px';
-                    remainingCell.style.boxShadow = '0 0 30px rgba(255, 23, 68, 0.4)';
-                } else if (remaining === 0) {
-                    remainingCell.classList.add('zero-debt');
-                    remainingCell.style.background = '#000000';
-                    remainingCell.style.color = '#4cc9f0';
-                    remainingCell.style.fontWeight = '900';
-                    remainingCell.style.borderLeft = '3px solid #4cc9f0';
-                    remainingCell.style.borderRight = '3px solid #4cc9f0';
-                    remainingCell.style.animation = 'none';
-                    remainingCell.style.borderRadius = '0';
-                    remainingCell.style.boxShadow = 'none';
-                } else {
-                    remainingCell.classList.add('low-debt');
-                    remainingCell.style.background = '#000000';
-                    remainingCell.style.color = '#ffffff';
-                    remainingCell.style.fontWeight = '900';
-                    remainingCell.style.borderLeft = '3px solid #333333';
-                    remainingCell.style.borderRight = '3px solid #333333';
-                    remainingCell.style.animation = 'none';
-                    remainingCell.style.borderRadius = '0';
-                    remainingCell.style.boxShadow = 'none';
+                const rawText = remainingCell.textContent
+                    .trim()
+                    .replace(/,/g, '')
+                    .replace(/[٠-٩]/g, d => String(d.charCodeAt(0) - 1632))
+                    .replace(/[۰-۹]/g, d => String(d.charCodeAt(0) - 1776))
+                    .replace(/[^\d.-]/g, '');
+
+                const remaining = parseFloat(rawText) || 0;
+
+                remainingCell.classList.remove('low-debt', 'high-debt', 'zero-debt', 'high-debt-2027');
+                clearRowHighlight(row);
+
+                // خارج 2027: لا يوجد تلوين مخصص (تم تنظيف الصف سابقاً)
+                if (!is2027) {
+                    return;
+                }
+
+                // داخل 2027:
+                // 4900 وأقل -> إطار ذهبي جميل من الأعلى والأسفل + أزرق خفيف جانبي + أرقام ذهبية
+                // 5000 وأكثر -> تركه على أصله بدون تعديل
+                if (remaining <= 4900) {
+                    row.classList.add('debt-row-2027');
+                    remainingCell.classList.add('high-debt-2027');
+
+                    setProp(row, 'background', 'transparent');
+                    setProp(row, 'box-shadow', `inset 0 1px 0 ${GOLD_MAIN}, inset 0 -1px 0 ${GOLD_MAIN}`);
+
+                    cells.forEach(td => {
+                        setProp(td, 'background', 'transparent');
+                        setProp(td, 'color', GOLD_LIGHT);
+                        setProp(td, 'border-top', `2px solid ${GOLD_MAIN}`);
+                        setProp(td, 'border-bottom', `2px solid ${GOLD_MAIN}`);
+                        setProp(td, 'border-left', `1.5px solid ${BLUE_SOFT}`);
+                        setProp(td, 'border-right', `1.5px solid ${BLUE_SOFT}`);
+                        td.querySelectorAll('span, a, strong, b, div').forEach(el => {
+                            setProp(el, 'color', GOLD_LIGHT);
+                        });
+                    });
+
+                    setProp(remainingCell, 'background', 'transparent');
+                    setProp(remainingCell, 'color', GOLD_LIGHT);
+                    setProp(remainingCell, 'font-weight', '900');
+                    setProp(remainingCell, 'border-top', `3px solid ${GOLD_MAIN}`);
+                    setProp(remainingCell, 'border-bottom', `3px solid ${GOLD_MAIN}`);
+                    setProp(remainingCell, 'border-left', `2px solid ${BLUE_SOFT}`);
+                    setProp(remainingCell, 'border-right', `2px solid ${BLUE_SOFT}`);
+                    setProp(remainingCell, 'border-radius', '4px');
+                    setProp(remainingCell, 'animation', 'none');
+                    setProp(remainingCell, 'box-shadow', `0 0 12px ${GOLD_SHADOW}`);
+                    setProp(remainingCell, 'text-shadow', `0 0 10px ${GOLD_SHADOW}`);
                 }
             });
-            
-            console.log('✅ تم تلوين العمود 13 - عدد الصفوف: ' + rows.length);
-            
+
+            lastYear = activeYear;
         } catch (error) {
             console.error('❌ خطأ في التلوين:', error);
         }
-        
+
         isProcessing = false;
     }
-    
-    // ============================================================
-    //  🎯 مراقبة الجدول بدقة
-    // ============================================================
-    
-    function startTableObserver() {
+
+    function startObservers() {
         const tableWrapper = document.getElementById('tableWrapper');
         if (!tableWrapper) {
-            setTimeout(startTableObserver, 500);
+            setTimeout(startObservers, 500);
             return;
         }
-        
-        const observer = new MutationObserver(function(mutations) {
-            let shouldRecolor = false;
-            
-            for (const mutation of mutations) {
-                if (mutation.type === 'childList' && mutation.addedNodes.length > 0) {
-                    shouldRecolor = true;
-                    break;
-                }
-                if (mutation.type === 'characterData') {
-                    shouldRecolor = true;
-                    break;
-                }
+
+        new MutationObserver(function(mutations) {
+            const shouldRecolor = mutations.some(m =>
+                (m.type === 'childList' && m.addedNodes.length > 0) || m.type === 'characterData'
+            );
+            if (shouldRecolor) setTimeout(colorRemainingColumn, 120);
+        }).observe(tableWrapper, { childList: true, subtree: true, characterData: true });
+
+        new MutationObserver(function() {
+            const current = getCurrentYear();
+            if (current !== lastYear) setTimeout(colorRemainingColumn, 80);
+        }).observe(document.documentElement, { attributes: true, attributeFilter: ['data-year'] });
+
+        setInterval(function() {
+            const mode = localStorage.getItem(KEY_MODE) || 'auto';
+            if (mode !== 'auto') return;
+
+            const sysYear = String(new Date().getFullYear());
+            const lastSys = localStorage.getItem(KEY_SYS);
+            if (lastSys && lastSys !== sysYear) {
+                localStorage.setItem(KEY_SYS, sysYear);
+                applyYear(sysYear, 'auto');
+            } else if (!lastSys) {
+                localStorage.setItem(KEY_SYS, sysYear);
             }
-            
-            if (shouldRecolor) {
-                setTimeout(colorRemainingColumn, 100);
-            }
-        });
-        
-        observer.observe(tableWrapper, {
-            childList: true,
-            subtree: true,
-            characterData: true
-        });
-        
-        console.log('👀 تم تشغيل مراقبة الجدول للتلوين');
+        }, 60000);
     }
-    
-    // ============================================================
-    //  🚀 تشغيل
-    // ============================================================
-    
+
     if (document.readyState === 'loading') {
         document.addEventListener('DOMContentLoaded', function() {
             setTimeout(colorRemainingColumn, 800);
-            startTableObserver();
+            startObservers();
         });
     } else {
         setTimeout(colorRemainingColumn, 800);
-        startTableObserver();
+        startObservers();
     }
-    
-    // ✅ فحص دوري كل 2 ثانية (احتياط)
-    
-    // جعل الدالة عامة
+
     window.colorRemainingColumn = colorRemainingColumn;
-    
-    console.log('✅ تم تفعيل تلوين العمود 13 (يعمل مع 2026 و 2027)');
-    
 })();
 </script>
+
 <script>
 // ==========================================
 // 🚀 تسجيل Service Worker - النسخة المتطورة
@@ -17343,6 +17625,7 @@ console.log('✅ نافذة الطوارئ المتقدمة جاهزة - تقر�
     frame.src = '';
   };
 </script>
-</script>
+<script>document.documentElement.setAttribute('data-year', String(new Date().getFullYear()));</script>
+
 </body>
 </html>
