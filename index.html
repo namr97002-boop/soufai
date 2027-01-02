@@ -8931,10 +8931,17 @@ if (cellIndex === 12) {
                                 }
                                 
                                 // ✅ حساب المتبقي للرسالة
-                                const totalRequired = parseNumber(data[rowIndex][9]) || 0;
-                                const paidAmount = parseNumber(newValue) || 0;
-                                const remainingReal = totalRequired - paidAmount;
-                                const remainingForMessage = remainingReal - 200;
+                                const toPlainNumber = (value) => {
+    const normalized = String(value ?? '')
+        .replace(/[,٬،\s]/g, '')
+        .replace(/[٠-٩]/g, d => '٠١٢٣٤٥٦٧٨٩'.indexOf(d));
+    const num = Number(normalized);
+    return Number.isFinite(num) ? num : 0;
+};
+
+const totalRequired = toPlainNumber(data[rowIndex][9]);
+const paidAmount = toPlainNumber(newValue);
+const remainingForMessage = totalRequired - paidAmount - 200;
                                 
                                 showSync('💰 جاري حفظ المبلغ وإرسال الرسالة...', 'info', 2000);
                                 
